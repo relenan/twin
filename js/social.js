@@ -9,7 +9,7 @@ const configured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
 export const BOARDS = {
   school: { name: '우리 파견교', desc: '같은 학교 파견생·선배', icon: '🎓' },
-  country: { name: '이탈리아 교환 게시판', desc: '나라 단위 정보', icon: '🏛️' },
+  country: { name: '나라 교환 게시판', desc: '같은 나라로 가는 사람들', icon: '🏛️' },
   question: { name: '질문 게시판', desc: '선배에게 바로 묻기', icon: '💬' },
   review: { name: '후기 게시판 +100P', desc: '쓰면 포인트, 읽으면 정보', icon: '🎁' },
 };
@@ -107,11 +107,11 @@ function supabaseBackend() {
       await loadMe(data.session);
       emit();
     },
-    async listPosts({ board, schoolKey: key }) {
+    async listPosts({ board, schoolKey: key, country }) {
       const c = await sb();
       let q = c.from('posts').select(POST_COLS).eq('board', board).order('created_at', { ascending: false }).limit(50);
       if (board === 'school') q = q.eq('host_school_key', key || '__none__');
-      else q = q.eq('country', 'IT');
+      else q = q.eq('country', country || 'IT');
       const rows = check(await q);
       return rows.filter((p) => !blocked.has(p.author_id)).map((p) => ({ ...p, comment_count: p.post_comments?.[0]?.count ?? 0 }));
     },
@@ -210,7 +210,7 @@ function localBackend() {
     seed,
     me: () => db.me,
     async signUp({ nickname, status, plan }) {
-      db.me = { id: 'me-' + uid().slice(0, 8), nickname, status, country: 'IT', host_school: plan?.host_school || '', host_school_key: schoolKey(plan?.host_school), points: 0 };
+      db.me = { id: 'me-' + uid().slice(0, 8), nickname, status, country: plan?.country || 'IT', host_school: plan?.host_school || '', host_school_key: schoolKey(plan?.host_school), points: 0 };
       write();
       emit();
       return { needsConfirm: false };
@@ -230,9 +230,9 @@ function localBackend() {
       emit();
     },
     async refreshMe() {},
-    async listPosts({ board, schoolKey: key }) {
+    async listPosts({ board, schoolKey: key, country }) {
       return db.posts
-        .filter((p) => p.board === board && (board !== 'school' || p.host_school_key === key) && !db.blocked.includes(p.author_id))
+        .filter((p) => p.board === board && (board === 'school' ? p.host_school_key === key : (p.country || 'IT') === (country || 'IT')) && !db.blocked.includes(p.author_id))
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
         .map((p) => ({ ...p, comment_count: db.comments.filter((c) => c.post_id === p.id).length }));
     },

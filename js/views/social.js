@@ -1,6 +1,6 @@
 // Social: 같은 학교 선배에게 묻기, 후기 쓰면 +100P.
 import { social, BOARDS, STATUS } from '../social.js';
-import { ITEMS } from '../data/italy.js';
+import { ALL_ITEMS, countryOf } from '../data/countries.js';
 import { update } from '../store.js';
 import { esc, ago, schoolKey, toast, modal, confirmBox } from '../util.js';
 import { shortSchool } from '../shared.js';
@@ -14,32 +14,34 @@ export async function renderSocial(main, { state, plan, params, go }) {
   const board = BOARDS[params.get('board')] ? params.get('board') : 'school';
   const me = social.me();
   const tag = params.get('tag');
-  const itemTitle = (id) => ITEMS.find((i) => i.id === id)?.title || plan.items.find((i) => i.id === id)?.title;
+  const itemTitle = (id) => plan.items.find((i) => i.id === id)?.title || ALL_ITEMS.get(id)?.title;
+  const country = countryOf(state.profile.country);
+  const boardName = (k) => (k === 'country' ? `<span>${esc(country.name)} 교환 게시판</span>` : BOARDS[k].name);
 
   main.innerHTML = `
   ${social.mode === 'local' ? '<p class="demo-note">지금은 <b>이 기기 데모 모드</b>예요. Supabase를 연결하기 전이라 글은 이 브라우저에만 저장되고, <b>예시</b> 표시 글은 화면 확인용이에요.</p>' : ''}
   <div class="boards">
     ${Object.entries(BOARDS).map(([k, b]) => `<a class="board-card ${k === board ? 'active' : ''}" href="#/social?board=${k}">
       <span class="board-ico">${b.icon}</span>
-      <b>${k === 'school' ? esc(shortSchool(school) || '우리 파견교') : b.name}</b>
+      <b>${k === 'school' ? esc(shortSchool(school) || '우리 파견교') : boardName(k)}</b>
       <small class="muted">${b.desc}</small></a>`).join('')}
   </div>
   <div class="social-layout">
     <section>
-      <div class="card-head"><h3>${board === 'school' ? esc(shortSchool(school)) + ' 게시판' : BOARDS[board].name.replace(' +100P', '')}</h3><span class="muted small" id="post-count"></span></div>
+      <div class="card-head"><h3>${board === 'school' ? esc(shortSchool(school) || '우리 파견교') + ' 게시판' : boardName(board).replace(' +100P', '')}</h3><span class="muted small" id="post-count"></span></div>
       <div class="post-list" id="post-list"><p class="muted pad">불러오는 중…</p></div>
     </section>
-    <aside class="card composer" id="composer">${composerHTML(me, board, tag, plan, itemTitle)}</aside>
+    <aside class="card composer" id="composer">${composerHTML(me, board, tag, plan, itemTitle, country)}</aside>
   </div>`;
 
   // 목록
   const listEl = main.querySelector('#post-list');
   try {
-    const posts = await social.listPosts({ board, schoolKey: key });
+    const posts = await social.listPosts({ board, schoolKey: key, country: country.code });
     main.querySelector('#post-count').textContent = posts.length ? `${posts.length}개` : '';
     listEl.innerHTML = posts.length
       ? posts.map((p) => postCard(p, itemTitle)).join('')
-      : `<div class="empty card">${board === 'school' ? '아직 같은 학교 글이 없어요. 첫 글을 남기면 같은 학교 파견생과 선배가 볼 수 있어요.' : '아직 글이 없어요. 첫 글을 남겨 주세요.'}</div>`;
+      : `<div class="empty card">${board === 'school' && !key ? '파견 학교를 넣으면 같은 학교 게시판이 열려요. <a href="#/settings">설정에서 넣기 ›</a>' : board === 'school' ? '아직 같은 학교 글이 없어요. 첫 글을 남기면 같은 학교 파견생과 선배가 볼 수 있어요.' : '아직 글이 없어요. 첫 글을 남겨 주세요.'}</div>`;
     listEl.querySelectorAll('[data-post]').forEach((el) => el.addEventListener('click', () => openPost(el.dataset.post, { me, itemTitle, go })));
   } catch (e) {
     listEl.innerHTML = `<div class="empty card">글을 불러오지 못했어요.<br><small>${esc(e.message)}</small></div>`;
@@ -64,7 +66,7 @@ function postCard(p, itemTitle) {
   </button>`;
 }
 
-function composerHTML(me, board, tag, plan, itemTitle) {
+function composerHTML(me, board, tag, plan, itemTitle, country) {
   if (!me) {
     if (social.mode === 'local') {
       return `<div class="row gap center-y"><span class="sum-ico">💬</span><div><b>글쓰기</b><small class="muted block">닉네임만 정하면 바로 써 볼 수 있어요</small></div></div>
@@ -88,7 +90,7 @@ function composerHTML(me, board, tag, plan, itemTitle) {
   const opts = plan.items.map((i) => `<option value="${i.id}" ${tag === i.id ? 'selected' : ''}>${esc(i.title)}</option>`).join('');
   const note = {
     school: '같은 학교 파견생과 다녀온 선배가 볼 수 있어요.',
-    country: '이탈리아로 가는 모든 사람이 볼 수 있어요.',
+    country: `${esc(country.name)}(으)로 가는 모든 사람이 볼 수 있어요.`,
     question: '파일럿 기간에는 운영자가 같은 학교 선배를 직접 연결해 드려요.',
     review: '후기를 쓰면 100P가 쌓여요. 에타 강의평가처럼, 써야 쌓여요.',
   }[board];
@@ -158,7 +160,7 @@ function bindComposer(root, { me, board, state, go }) {
     try {
       await social.createPost({
         board,
-        country: 'IT',
+        country: state.profile.country || 'IT',
         host_school: state.profile.host_school || null,
         host_school_key: schoolKey(state.profile.host_school) || null,
         title: f.get('title').trim(),

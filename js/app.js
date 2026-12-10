@@ -2,7 +2,7 @@
 import { getState, subscribe } from './store.js';
 import { getVault, refreshVault, onVault, shortSchool } from './shared.js';
 import { buildPlan, alerts } from './plan.js';
-import { COUNTRIES } from './data/italy.js';
+import { countryOf } from './data/countries.js';
 import { $, $$, esc, fmtMD } from './util.js';
 import { social } from './social.js';
 import { trackVisit } from './track.js';
@@ -13,12 +13,14 @@ import { renderDocs } from './views/docs.js';
 import { renderSocial } from './views/social.js';
 import { renderSettings } from './views/settings.js';
 import { renderLab } from './views/lab.js';
+import { renderCatchup } from './views/catchup.js';
 
 const VIEWS = {
-  home: { title: 'Home', render: renderHome },
-  time: { title: 'Time', render: renderTime },
-  docs: { title: 'Docs', render: renderDocs },
-  social: { title: 'Social', render: renderSocial },
+  home: { title: '홈', render: renderHome },
+  time: { title: '일정', render: renderTime },
+  docs: { title: '서류', render: renderDocs },
+  social: { title: '커뮤니티', render: renderSocial },
+  catchup: { title: '이미 한 서류 정리', render: renderCatchup, nav: 'docs' },
   settings: { title: '설정', render: renderSettings },
   lab: { title: '사용자 테스트', render: renderLab },
 };
@@ -55,9 +57,9 @@ async function route() {
 
   const view = VIEWS[name] || VIEWS.home;
   const key = VIEWS[name] ? name : 'home';
-  const country = COUNTRIES.find((c) => c.code === state.profile.country) || COUNTRIES[0];
+  const country = countryOf(state.profile.country);
   $('#crumb').innerHTML = `<span class="muted">${esc(country.name)} ›</span> <b>${esc(view.title)}</b>`;
-  $$('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === key));
+  $$('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === (view.nav || key)));
   document.title = `${view.title} · twin`;
   renderShell(state, country);
 
@@ -119,7 +121,7 @@ function bindSearch() {
       box.hidden = true;
       return;
     }
-    const hits = buildPlan(s).items.filter((i) => i.title.toLowerCase().includes(q) || (i.to || '').toLowerCase().includes(q)).slice(0, 8);
+    const hits = buildPlan(s).items.filter((i) => i.title.toLowerCase().includes(q) || (i.to || '').toLowerCase().includes(q) || (i.desc || '').toLowerCase().includes(q)).slice(0, 8);
     box.innerHTML = hits.length ? hits.map((i) => `<a href="#/docs?item=${i.id}"><span>${esc(i.title)}</span><small>${fmtMD(i.due)} · ${esc(i.to || '')}</small></a>`).join('') : '<p class="muted pad">찾는 서류가 없어요</p>';
     box.hidden = false;
   };
@@ -155,7 +157,7 @@ subscribe(() => updateBell());
 onVault(() => updateBell());
 social.onChange(() => {
   if (!rendering && parseHash().name === 'social') route();
-  else if (getState().profile) renderShell(getState(), COUNTRIES[0]);
+  else if (getState().profile) renderShell(getState(), countryOf(getState().profile.country));
 });
 
 await refreshVault();

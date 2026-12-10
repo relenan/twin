@@ -1,5 +1,5 @@
 // 출국일 하나로 1년 계획을 계산해요.
-import { ITEMS, FOLDERS, SUMMARIES } from './data/italy.js';
+import { itemsFor, FOLDERS, SUMMARIES } from './data/countries.js';
 import { addDays, addBusinessDays, businessDaysBetween, diffDays, today, addMonths, monthStart, fmtMD } from './util.js';
 
 export const DEFAULT_STAY_DAYS = 150; // 귀국일 기본값: 출국 후 약 5개월(설정에서 바꿀 수 있어요)
@@ -15,7 +15,7 @@ export function dates(profile) {
 
 export function buildPlan(state) {
   const d = dates(state.profile);
-  const items = [...ITEMS, ...state.custom]
+  const items = [...itemsFor(state.profile.country), ...state.custom]
     .filter((i) => !state.hidden.includes(i.id))
     .map((i) => {
       let rec;
@@ -39,6 +39,10 @@ export function buildPlan(state) {
 }
 
 export const folderOf = (key) => FOLDERS.find((f) => f.key === key);
+
+// 나라마다 가장 중요한 두 가지: 출국 전 예약(비자 등) / 도착 후 마감(체류허가 등)
+export const bookingItem = (plan) => plan.items.find((i) => i.alert === 'booking') || null;
+export const arrivalItem = (plan) => plan.items.find((i) => i.alert === 'arrival') || null;
 
 export function progress(items, folder) {
   const list = folder ? items.filter((i) => i.folder === folder) : items;
@@ -93,15 +97,15 @@ export function alerts(plan, vaultFiles = [], t = today()) {
   if (overdue.length) out.push({ level: 'red', title: `마감이 지난 서류 ${overdue.length}개`, body: overdue.slice(0, 3).map((i) => i.title).join(', '), go: `#/docs?item=${overdue[0].id}` });
 
   if (toDep <= 90 && toDep > 60) out.push({ level: 'orange', title: 'D-90 · 내 서류 목록을 확정해요', body: '학교·대사관 안내를 보고 필요 없는 서류는 숨기고, 빠진 서류는 추가하세요.', go: '#/docs' });
-  const pren = plan.items.find((i) => i.id === 'vi-prenotami');
-  if (pren && !pren.done && toDep <= 75 && toDep > 14) out.push({ level: 'orange', title: '대사관 비자 예약(Prenot@mi)을 확인해요', body: '두 달치 예약이 한 번에 열리고 금방 마감돼요.', go: `#/docs?item=${pren.id}` });
+  const book = bookingItem(plan);
+  if (book && !book.done && diffDays(t, book.due) <= 30 && toDep > 14) out.push({ level: 'orange', title: `${book.short || book.title} 챙길 때예요`, body: book.tip || `${fmtMD(book.due)}까지 해 두면 여유 있어요.`, go: `#/docs?item=${book.id}` });
   const visaLeft = undone('visa');
-  if (toDep <= 14 && toDep >= 0 && visaLeft.length) out.push({ level: 'red', title: `D-14 · 빠진 비자 서류 ${visaLeft.length}개`, body: visaLeft.slice(0, 3).map((i) => i.title).join(', '), go: '#/docs?folder=visa' });
+  if (toDep <= 14 && toDep >= 0 && visaLeft.length) out.push({ level: 'red', title: `D-14 · 남은 비자·입국 서류 ${visaLeft.length}개`, body: visaLeft.slice(0, 3).map((i) => i.title).join(', '), go: '#/docs?folder=visa' });
 
-  const perm = plan.items.find((i) => i.id === 'ar-permesso');
-  if (perm && !perm.done && t >= plan.arr && t <= perm.due) {
-    const left = businessDaysBetween(t, perm.due);
-    out.push({ level: 'red', title: `체류허가 신청까지 ${left}근무일`, body: `${fmtMD(perm.due)}까지 우체국에 접수하세요.`, go: `#/docs?item=${perm.id}` });
+  const arr = arrivalItem(plan);
+  if (arr && !arr.done && t >= plan.arr && t <= arr.due) {
+    const left = arr.bdays ? `${businessDaysBetween(t, arr.due)}근무일` : `${diffDays(t, arr.due)}일`;
+    out.push({ level: 'red', title: `${arr.short || arr.title}까지 ${left}`, body: `${fmtMD(arr.due)}까지 ${arr.to || ''}에서 해야 해요.`, go: `#/docs?item=${arr.id}` });
   }
   if (diffDays(t, plan.ret) <= 7) out.push({ level: 'blue', title: '후기를 남기고 후배에게 이어 주세요', body: '후기를 쓰면 100P가 쌓여요.', go: '#/social?board=review&write=1' });
 
@@ -111,7 +115,7 @@ export function alerts(plan, vaultFiles = [], t = today()) {
     if (n < 0) out.push({ level: 'red', title: `만료된 서류: ${f.name}`, body: '새로 발급받았는지 확인하세요.', go: '#/docs?tab=vault' });
     else if (n <= 60) out.push({ level: 'orange', title: `${f.name} 만료 D-${n}`, body: '만료 전에 갱신이 필요한지 확인하세요.', go: '#/docs?tab=vault' });
     const item = plan.items.find((i) => i.id === f.itemId);
-    if (item?.id === 'vi-passport' && f.expires < addDays(plan.ret, 90)) {
+    if (item?.id.endsWith('-passport') && f.expires < addDays(plan.ret, 90)) {
       out.push({ level: 'red', title: '여권 유효기간이 넉넉하지 않아요', body: '귀국일 이후 3개월보다 일찍 만료돼요. 대사관 기준을 확인하세요.', go: '#/docs?tab=vault' });
     }
   }

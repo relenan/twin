@@ -1,5 +1,5 @@
 // 설정: 내 정보 · 날짜 · 백업 · 계정 · 이번 학기 범위.
-import { COUNTRIES, HOST_SCHOOLS } from '../data/italy.js';
+import { COUNTRIES, countryOf } from '../data/countries.js';
 import { update, resetAll, exportJSON, vault } from '../store.js';
 import { social, STATUS } from '../social.js';
 import { esc, toast, confirmBox, schoolKey, fmtFull } from '../util.js';
@@ -10,19 +10,19 @@ export async function renderSettings(main, { state, plan, go }) {
   await social.init();
   const p = state.profile;
   const me = social.me();
-  const country = COUNTRIES.find((c) => c.code === p.country) || COUNTRIES[0];
+  const country = countryOf(p.country);
 
   main.innerHTML = `
   <div class="settings">
     <section class="card">
       <h3>내 계획</h3>
       <form class="form" id="profile-form">
-        <label>나라<input value="${esc(country.name)} · ${country.level}" disabled /></label>
-        <label>파견 학교<input name="host_school" list="schools2" value="${esc(p.host_school || '')}" required />
-          <datalist id="schools2">${HOST_SCHOOLS.map((s) => `<option value="${esc(s)}"></option>`).join('')}</datalist></label>
+        <label>나라<span class="row gap"><input value="${esc(country.name)} · ${country.level}" disabled /><a class="btn ghost small" href="#/start?edit">바꾸기</a></span><small class="muted">바꿔도 체크한 학교 서류는 그대로 남아요.</small></label>
+        <label>파견 학교<input name="host_school" list="schools2" value="${esc(p.host_school || '')}" placeholder="아직 모르면 비워 두세요" />
+          <datalist id="schools2">${(country.schools || []).map((s) => `<option value="${esc(s)}"></option>`).join('')}</datalist></label>
         <div class="grid3">
           <label>출국일<input name="departure_on" type="date" value="${p.departure_on}" required /></label>
-          <label>도착일<input name="arrival_on" type="date" value="${p.arrival_on || plan.arr}" /><small class="muted">체류허가 8근무일 계산 기준</small></label>
+          <label>도착일<input name="arrival_on" type="date" value="${p.arrival_on || plan.arr}" /><small class="muted">도착 후 서류 마감 계산 기준</small></label>
           <label>귀국일<input name="return_on" type="date" value="${p.return_on || plan.ret}" /><small class="muted">비우면 출국 후 ${DEFAULT_STAY_DAYS}일</small></label>
         </div>
         <button class="btn primary">저장</button>
@@ -30,14 +30,14 @@ export async function renderSettings(main, { state, plan, go }) {
     </section>
 
     <section class="card">
-      <h3>Social 계정</h3>
+      <h3>커뮤니티 계정</h3>
       ${me ? `<p>${esc(me.nickname)} · ${STATUS[me.status] || ''} · <b>${me.points || 0}P</b>${me.email ? `<br><small class="muted">${esc(me.email)}</small>` : ''}</p>
         <form class="form" id="me-form">
           <label>닉네임<input name="nickname" maxlength="20" value="${esc(me.nickname)}" required /></label>
           <label>지금 나는<select name="status">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${me.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
           <div class="row gap"><button class="btn ghost">계정 정보 저장</button><button type="button" class="btn ghost" id="logout">${social.mode === 'local' ? '데모 닉네임 지우기' : '로그아웃'}</button></div>
         </form>`
-      : `<p class="muted">아직 로그인하지 않았어요. 서류 관리는 로그인 없이 쓸 수 있고, 선배에게 묻기와 후기는 <a href="#/social">Social</a>에서 가입 후 쓸 수 있어요.</p>`}
+      : `<p class="muted">아직 로그인하지 않았어요. 서류 관리는 로그인 없이 쓸 수 있고, 선배에게 묻기와 후기는 <a href="#/social">커뮤니티</a>에서 가입 후 쓸 수 있어요.</p>`}
       <p class="muted small">연결 상태: ${social.mode === 'supabase' ? 'Supabase 연결됨' : '이 기기 데모 모드 (js/config.js 에 Supabase 정보를 넣으면 연결돼요)'}</p>
     </section>
 
@@ -55,14 +55,15 @@ export async function renderSettings(main, { state, plan, go }) {
       <h3>이번 학기 범위</h3>
       <div class="scope">
         <div><h4>지금 되는 것</h4><ul>
-          <li>이탈리아(HARD) 서류 26종 체크리스트와 출국일 기준 권장일</li>
+          <li>${COUNTRIES.length}개 나라(HARD·MIDDLE·EASY) 서류 체크리스트와 출국일 기준 권장일 · 이탈리아는 블로그 요약까지</li>
+          <li>서류마다 '이게 뭐예요?' 한 줄 설명 · 이미 한 서류 한 번에 체크</li>
           <li>오늘 할 일 하나 · D-day · 1년 계획 · 달력</li>
           <li>블로그 요약(출처·확인일 표시) · 이 기기 보관함 · 만료일 알림</li>
           <li>같은 학교·나라 게시판, 질문, 후기 +100P, 신고·차단</li>
           <li>사용자 테스트 기록(첫 할 일까지 걸린 시간 등)</li>
         </ul></div>
         <div><h4>다음 학기 이후</h4><ul>
-          <li>싱가포르(MIDDLE) · 영국(EASY) 등 다른 나라</li>
+          <li>이탈리아 외 나라의 블로그 요약 · 공식 출처 확인일 표시</li>
           <li>휴대폰 푸시 알림, 선배 자동 매칭</li>
           <li>보관함 암호화 동기화(별도 동의 후)</li>
           <li>워킹홀리데이 · 해외 한 달 살기</li>

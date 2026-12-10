@@ -16,10 +16,10 @@
     <aside class="sidebar" aria-label="메뉴">
       <a class="logo" href="#/home">twin</a>
       <nav class="side-nav">
-        <a href="#/home" data-nav="home"><span class="ico">⌂</span>Home</a>
-        <a href="#/time" data-nav="time"><span class="ico">▦</span>Time</a>
-        <a href="#/docs" data-nav="docs"><span class="ico">▤</span>Docs</a>
-        <a href="#/social" data-nav="social"><span class="ico">◌</span>Social</a>
+        <a href="#/home" data-nav="home"><span class="ico">⌂</span>홈<small>오늘 할 일</small></a>
+        <a href="#/time" data-nav="time"><span class="ico">▦</span>일정<small>1년 달력</small></a>
+        <a href="#/docs" data-nav="docs"><span class="ico">▤</span>서류<small>체크리스트·보관함</small></a>
+        <a href="#/social" data-nav="social"><span class="ico">◌</span>커뮤니티<small>선배에게 묻기</small></a>
       </nav>
       <a class="side-user" href="#/settings" id="side-user"></a>
     </aside>
@@ -29,7 +29,7 @@
         <div class="crumb"><a class="logo sm" href="#/home">twin</a><span id="crumb"></span></div>
         <div class="top-actions">
           <div class="search">
-            <input id="search" type="search" placeholder="서류 검색" autocomplete="off" aria-label="서류 검색" />
+            <input id="search" type="search" placeholder="서류 검색 (예: 여권, 보험)" autocomplete="off" aria-label="서류 검색" />
             <div class="search-results" id="search-results" hidden></div>
           </div>
           <button class="icon-btn" id="bell" aria-label="알림"><span>🔔</span><i class="dot" hidden></i></button>
@@ -40,10 +40,10 @@
     </div>
 
     <nav class="tabbar" aria-label="탭">
-      <a href="#/home" data-nav="home"><span>⌂</span>Home</a>
-      <a href="#/time" data-nav="time"><span>▦</span>Time</a>
-      <a href="#/docs" data-nav="docs"><span>▤</span>Docs</a>
-      <a href="#/social" data-nav="social"><span>◌</span>Social</a>
+      <a href="#/home" data-nav="home"><span>⌂</span>홈</a>
+      <a href="#/time" data-nav="time"><span>▦</span>일정</a>
+      <a href="#/docs" data-nav="docs"><span>▤</span>서류</a>
+      <a href="#/social" data-nav="social"><span>◌</span>커뮤니티</a>
     </nav>
   </div>
   <div id="bare"></div>

@@ -1,5 +1,5 @@
 // Docs: 체크리스트(폴더 · 서류 목록 · 오른쪽 패널)와 보관함(이 기기에만 저장).
-import { FOLDERS, ITEMS } from '../data/italy.js';
+import { FOLDERS, ALL_ITEMS } from '../data/countries.js';
 import { update, vault } from '../store.js';
 import { progress, status, folderOf } from '../plan.js';
 import { esc, fmtMD, fmtDot, fmtSize, diffDays, today, toast, modal, confirmBox, uid, toISO } from '../util.js';
@@ -65,7 +65,7 @@ function renderList(root, { state, plan, params, go }, files) {
         <label class="check"><input type="checkbox" data-done="${i.id}" ${i.done ? 'checked' : ''} aria-label="${esc(i.title)} 완료"><span></span></label>
         <a class="doc-main" href="${q({ item: i.id })}">
           <span class="doc-ico" style="--c:${f?.color}"></span>
-          <span><b>${esc(i.title)}</b><small>${esc(f?.name || '')}${linked ? ` · 📎${linked}` : ''}${i.custom ? ' · 직접 추가' : ''}</small></span>
+          <span><b>${esc(i.title)}</b>${i.desc ? `<small class="doc-desc">${esc(i.desc)}</small>` : ''}<small>${esc(f?.name || '')}${linked ? ` · 📎${linked}` : ''}${i.custom ? ' · 직접 추가' : ''}</small></span>
         </a>
         <span class="doc-date"><b>${fmtMD(i.due)}</b><small>${esc(i.dueMine ? '내 날짜' : i.hint || '권장일')}</small></span>
         <span class="doc-to">${esc(i.to || '')}</span>
@@ -121,8 +121,9 @@ function emptyPanel(plan) {
   const next = plan.items.find((i) => !i.done);
   return `<div class="panel-empty">
     <p class="muted small">선택된 서류 없음</p>
-    <h3>서류를 누르면 할 일이 옆에 열려요</h3>
-    <p class="muted">마감일과 제출처, 블로그 요약, 선배에게 묻기를 한 곳에서 볼 수 있어요.</p>
+    <h3>서류 이름을 누르면 자세한 설명이 열려요</h3>
+    <p class="muted">무슨 서류인지, 어디에 내는지, 언제까지인지 한 곳에서 볼 수 있어요. 다 했으면 왼쪽 네모를 눌러 체크하세요.</p>
+    <a class="btn ghost" href="#/catchup">이미 한 서류 한 번에 체크하기</a>
     ${next ? `<a class="btn primary" href="#/docs?item=${next.id}">다음 할 일: ${esc(next.title)}</a>` : ''}
   </div>`;
 }
@@ -136,10 +137,11 @@ function panelHTML(i, files) {
       <button class="icon-btn panel-close" data-close-panel aria-label="패널 닫기">✕</button>
       <p class="muted small">${esc(f?.name || '')} · ${esc(i.to || '')}</p>
       <h3>${esc(i.title)}</h3>
+      ${i.desc ? `<p class="panel-desc"><b>이게 뭐예요?</b> ${esc(i.desc)}</p>` : ''}
       <p class="panel-due"><b>${fmtMD(i.due)}</b> <span class="badge ${st.cls}">${st.label}</span> <span class="muted small">${i.dueMine ? '내 날짜' : '권장일(출국일 기준)'}</span></p>
       ${i.hint ? `<p class="muted small">${esc(i.hint)}</p>` : ''}
     </div>
-    <button class="btn ${i.done ? 'ghost' : 'primary'} block" data-toggle-done>${i.done ? '완료 취소' : '완료로 표시'}</button>
+    <button class="btn ${i.done ? 'ghost' : 'primary'} block" data-toggle-done>${i.done ? '완료 취소' : '다 했어요 ✓'}</button>
     <ul class="panel-actions">
       <li><a href="#/docs?tab=vault&link=${i.id}">📎 파일 보관하기 <small class="muted">${linked.length ? `${linked.length}개 연결됨` : '이 기기에만'}</small></a></li>
       ${i.summaryData ? `<li><button data-summary>📄 블로그 요약 보기</button></li>` : ''}
@@ -253,7 +255,7 @@ function renderVault(root, { plan, params, go }, files) {
   const link = params.get('link');
   const linkItem = plan.items.find((i) => i.id === link);
   const totalSize = files.reduce((n, f) => n + f.size, 0);
-  const title = (id) => [...plan.items, ...ITEMS].find((i) => i.id === id)?.title;
+  const title = (id) => plan.items.find((i) => i.id === id)?.title || ALL_ITEMS.get(id)?.title;
 
   root.innerHTML = `
   <label class="drop" id="drop">
