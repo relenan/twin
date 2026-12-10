@@ -221,6 +221,24 @@ export const COUNTRIES = [
   },
 ];
 
+// 나라별로 한국 학생이 교환학생으로 많이 가는 학교 (예시). 실제로 갈 수 있는 학교는 소속 대학 국제처의 협정교 목록으로 정해져요.
+const SCHOOLS = {
+  ES: ['마드리드 콤플루텐세 대학교 (Universidad Complutense de Madrid)', '마드리드 자치대학교 (Universidad Autónoma de Madrid)', '바르셀로나 대학교 (Universitat de Barcelona)', '폼페우 파브라 대학교 (Universitat Pompeu Fabra)', '그라나다 대학교 (Universidad de Granada)', '살라망카 대학교 (Universidad de Salamanca)', '발렌시아 대학교 (Universitat de València)', '세비야 대학교 (Universidad de Sevilla)'],
+  FR: ['소르본 대학교 (Sorbonne Université)', '파리 시테 대학교 (Université Paris Cité)', '파리 정치대학 시앙스포 (Sciences Po)', '리옹 3 장물랭 대학교 (Université Jean Moulin Lyon 3)', '그르노블 알프 대학교 (Université Grenoble Alpes)', '스트라스부르 대학교 (Université de Strasbourg)', '엑스마르세유 대학교 (Aix-Marseille Université)', '보르도 대학교 (Université de Bordeaux)'],
+  US: ['캘리포니아 대학교 버클리 (University of California, Berkeley)', '일리노이 대학교 어배너-섐페인 (University of Illinois Urbana-Champaign)', '위스콘신 대학교 매디슨 (University of Wisconsin–Madison)', '텍사스 대학교 오스틴 (The University of Texas at Austin)', '워싱턴 대학교 (University of Washington)', '퍼듀 대학교 (Purdue University)', '미네소타 대학교 (University of Minnesota)', '조지아 공과대학교 (Georgia Institute of Technology)'],
+  CN: ['베이징 대학교 (北京大学)', '칭화 대학교 (清华大学)', '푸단 대학교 (复旦大学)', '상하이 교통대학교 (上海交通大学)', '저장 대학교 (浙江大学)', '중국 인민대학교 (中国人民大学)', '난징 대학교 (南京大学)', '베이징 사범대학교 (北京师范大学)'],
+  SG: ['싱가포르 국립대학교 (National University of Singapore)', '난양 공과대학교 (Nanyang Technological University)', '싱가포르 경영대학교 (Singapore Management University)', '싱가포르 공과디자인대학교 (Singapore University of Technology and Design)'],
+  DE: ['뮌헨 대학교 (LMU München)', '뮌헨 공과대학교 (Technische Universität München)', '하이델베르크 대학교 (Universität Heidelberg)', '베를린 자유대학교 (Freie Universität Berlin)', '베를린 훔볼트 대학교 (Humboldt-Universität zu Berlin)', '만하임 대학교 (Universität Mannheim)', '쾰른 대학교 (Universität zu Köln)', '함부르크 대학교 (Universität Hamburg)'],
+  NL: ['암스테르담 대학교 (Universiteit van Amsterdam)', '레이던 대학교 (Universiteit Leiden)', '위트레흐트 대학교 (Universiteit Utrecht)', '에라스뮈스 로테르담 대학교 (Erasmus Universiteit Rotterdam)', '흐로닝언 대학교 (Rijksuniversiteit Groningen)', '델프트 공과대학교 (TU Delft)', '마스트리흐트 대학교 (Maastricht University)', '틸뷔르흐 대학교 (Tilburg University)'],
+  JP: ['도쿄 대학교 (東京大学)', '교토 대학교 (京都大学)', '와세다 대학교 (早稲田大学)', '게이오기주쿠 대학교 (慶應義塾大学)', '오사카 대학교 (大阪大学)', '조치 대학교 (上智大学)', '리쓰메이칸 대학교 (立命館大学)', '홋카이도 대학교 (北海道大学)'],
+  AU: ['시드니 대학교 (The University of Sydney)', '멜버른 대학교 (The University of Melbourne)', '퀸즐랜드 대학교 (The University of Queensland)', '뉴사우스웨일스 대학교 (UNSW Sydney)', '모내시 대학교 (Monash University)', '호주 국립대학교 (Australian National University)', '웨스턴오스트레일리아 대학교 (The University of Western Australia)'],
+  TW: ['국립 대만 대학교 (National Taiwan University)', '국립 정치대학교 (National Chengchi University)', '국립 대만 사범대학교 (National Taiwan Normal University)', '국립 칭화대학교 (National Tsing Hua University)', '국립 성공대학교 (National Cheng Kung University)', '국립 양명교통대학교 (National Yang Ming Chiao Tung University)'],
+  HK: ['홍콩 대학교 (The University of Hong Kong)', '홍콩 중문대학교 (The Chinese University of Hong Kong)', '홍콩 과기대학교 (HKUST)', '홍콩 시티대학교 (City University of Hong Kong)', '홍콩 이공대학교 (The Hong Kong Polytechnic University)'],
+  GB: ['유니버시티 칼리지 런던 (UCL)', '킹스 칼리지 런던 (King’s College London)', '맨체스터 대학교 (The University of Manchester)', '에든버러 대학교 (The University of Edinburgh)', '워릭 대학교 (University of Warwick)', '리즈 대학교 (University of Leeds)', '셰필드 대학교 (The University of Sheffield)', '노팅엄 대학교 (University of Nottingham)'],
+  CA: ['토론토 대학교 (University of Toronto)', '브리티시컬럼비아 대학교 (University of British Columbia)', '맥길 대학교 (McGill University)', '워털루 대학교 (University of Waterloo)', '퀸스 대학교 (Queen’s University)', '웨스턴 대학교 (Western University)', '오타와 대학교 (University of Ottawa)', '앨버타 대학교 (University of Alberta)'],
+};
+for (const c of COUNTRIES) c.schools ||= SCHOOLS[c.code] || [];
+
 const BY_CODE = new Map(COUNTRIES.map((c) => [c.code, c]));
 export const countryOf = (code) => BY_CODE.get(code) || COUNTRIES[0];
 export const itemsFor = (code) => [...SCHOOL_ITEMS, ...countryOf(code).items];

@@ -3,6 +3,7 @@ import { COUNTRIES, LEVELS, SCHOOL_ITEMS, countryOf } from '../data/countries.js
 import { getState, update, importJSON } from '../store.js';
 import { esc, today, addDays, toast, privacyModal } from '../util.js';
 import { track } from '../track.js';
+import { shortSchool } from '../shared.js';
 
 export function renderStart(root, { params }) {
   const editing = params.has('edit');
@@ -47,10 +48,12 @@ export function renderStart(root, { params }) {
           <div class="country-list">${['HARD', 'MIDDLE', 'EASY'].map(group).join('')}</div>
           <p class="country-summary" id="country-summary"></p>
         </div>
-        <label><span class="field-label"><span class="num">2</span> 파견 학교 <small class="muted">(아직 모르면 비워 두세요)</small></span>
-          <input name="host_school" list="schools" placeholder="예: 나폴리 페데리코 2세 대학교" value="${esc(p.host_school || '')}" autocomplete="off" />
+        <div class="field">
+          <label class="field-label" for="host-school"><span class="num">2</span> 파견 학교 <small class="muted">(아직 모르면 비워 두세요)</small></label>
+          <input id="host-school" name="host_school" list="schools" placeholder="학교 이름을 적거나 아래에서 골라요" value="${esc(p.host_school || '')}" autocomplete="off" />
           <datalist id="schools"></datalist>
-        </label>
+          <div class="school-picks" id="school-picks"></div>
+        </div>
         <label><span class="field-label"><span class="num">3</span> 출국일 <small class="muted">(대략이어도 괜찮아요)</small></span>
           <input name="departure_on" type="date" value="${defDep}" required />
         </label>
@@ -70,7 +73,25 @@ export function renderStart(root, { params }) {
     const n = SCHOOL_ITEMS.length + c.items.length;
     summary.innerHTML = `<b>${esc(c.name)}</b> · ${esc(c.summary)} <span class="muted">· 서류·절차 ${n}개${c.detail === 'full' ? ' · ★ 블로그 요약 포함' : ''}</span>`;
     schools.innerHTML = (c.schools || []).map((s) => `<option value="${esc(s)}"></option>`).join('');
+    renderPicks(c);
   };
+  // 나라를 고르면 그 나라에서 많이 가는 학교를 버튼으로 보여줘요. 누르면 바로 들어가요.
+  const picks = root.querySelector('#school-picks');
+  const schoolInput = form.host_school;
+  const renderPicks = (c) => {
+    const list = c.schools || [];
+    picks.innerHTML = list.length
+      ? `<p class="picks-head"><b>${esc(c.name)}에서 많이 가는 학교</b> <small class="muted">우리 학교 협정교인지 국제처 목록에서 꼭 확인하세요</small></p>
+         <div class="picks">${list.map((s) => `<button type="button" class="pick ${schoolInput.value === s ? 'on' : ''}" data-school="${esc(s)}" title="${esc(s)}">${esc(shortSchool(s))}</button>`).join('')}</div>`
+      : '';
+  };
+  picks.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-school]');
+    if (!b) return;
+    schoolInput.value = b.dataset.school;
+    picks.querySelectorAll('.pick').forEach((x) => x.classList.toggle('on', x === b));
+  });
+  schoolInput.addEventListener('input', () => picks.querySelectorAll('.pick').forEach((x) => x.classList.toggle('on', x.dataset.school === schoolInput.value)));
   form.querySelectorAll('input[name="country"]').forEach((r) => r.addEventListener('change', showCountry));
   showCountry();
 
