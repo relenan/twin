@@ -514,3 +514,48 @@ button.tl-month:hover { background: var(--coral-l); color: var(--coral-d); }
 .pick:hover { border-color: #ffc6b8; }
 .pick.on { border-color: var(--coral); background: #fff6f3; color: var(--coral-d); }
 .start-form label.field-label { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 700; color: var(--ink); }
+
+/* ───────── 배경과 고르는 것 구분 (대비 강화) ───────── */
+:root { --line: #e3e4e9; --line-strong: #d2d4db; }
+input:not([type='checkbox']):not([type='file']):not([type='radio']), select, textarea { border-color: var(--line-strong); }
+input:not([type='checkbox']):not([type='file']):not([type='radio']):hover, select:hover, textarea:hover { border-color: #b9bcc6; }
+
+/* 시작 화면: 바탕은 연한 회색, 고르는 것은 흰 카드 + 테두리 */
+.start-form { background: #eef0f4; border: 1px solid #e4e6ec; }
+.country-opt { border: 1.5px solid var(--line-strong); box-shadow: 0 1px 2px rgba(20, 20, 30, 0.06); padding: 10px 12px; transition: border-color .12s, box-shadow .12s, transform .12s; }
+.country-opt::after { content: ''; flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #c4c7cf; background: #fff; margin-left: 6px; display: grid; place-items: center; font-size: 11px; font-weight: 900; color: #fff; }
+.country-opt .star + * , .country-opt b { margin-right: auto; }
+.country-opt .star { margin-left: 0; }
+.country-opt:hover { border-color: #ff9d87; box-shadow: 0 3px 10px rgba(255, 106, 77, 0.12); transform: translateY(-1px); }
+.country-opt:has(input:checked) { border: 2px solid var(--coral); background: var(--coral-l); padding: 9.5px 11.5px; box-shadow: 0 4px 14px rgba(255, 106, 77, 0.18); }
+.country-opt:has(input:checked) b { color: var(--coral-d); }
+.country-opt:has(input:checked)::after { content: '✓'; background: var(--coral); border-color: var(--coral); }
+.country-opt .cc { background: #eceef2; color: #6b6f7a; }
+.country-level { font-size: 12.5px; color: var(--ink); }
+.country-summary { border-left: 4px solid var(--coral); background: #fff; color: var(--ink-2); }
+
+/* 추천 학교 버튼 */
+.pick { border-color: var(--line-strong); box-shadow: 0 1px 2px rgba(20, 20, 30, 0.05); color: var(--ink); }
+.pick:hover { border-color: #ff9d87; background: #fffaf8; }
+.pick.on { background: var(--coral); border-color: var(--coral); color: #fff; }
+.pick.on::before { content: '✓ '; }
+
+/* 이미 한 서류 정리 · 칩 · 게시판 카드 */
+.catch-item { background: #fff; border: 1.5px solid var(--line-strong); }
+.catch-item:hover { border-color: #b9bcc6; }
+.catch-item.past { background: #fff8f5; border-color: #ffd3c8; }
+.catch-box { border-color: #b9bcc6; }
+.chip { border-color: var(--line-strong); }
+.chip:not(.active):hover { border-color: #b9bcc6; }
+.board-card { border-color: var(--line-strong); }
+.board-card.active { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+/* 좁은 칸에서도 나라 이름이 잘리지 않게: 체크 표시는 고른 칸에만 */
+.start-hero { grid-template-columns: 1fr 1fr; gap: 48px; }
+.country-opt { gap: 7px; padding: 10px; }
+.country-opt .cc { flex: none; white-space: nowrap; }
+.country-opt::after { display: none; }
+.country-opt:has(input:checked) { padding: 9.5px; }
+.country-opt:has(input:checked)::after { display: grid; width: 18px; height: 18px; margin-left: auto; flex: none; }
+.country-opt:has(input:checked) .star { margin-left: 0; }
+.country-opt b { margin-right: 0; }
+.country-opt .star { margin-left: auto; flex: none; }
