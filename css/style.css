@@ -559,3 +559,46 @@ input:not([type='checkbox']):not([type='file']):not([type='radio']):hover, selec
 .country-opt:has(input:checked) .star { margin-left: 0; }
 .country-opt b { margin-right: 0; }
 .country-opt .star { margin-left: auto; flex: none; }
+
+/* ───────── 시작 화면: 위(소개)·아래(입력) 배치 ───────── */
+.start-hero { grid-template-columns: 1fr; gap: 32px; max-width: 880px; padding: 12px 32px 40px; align-items: start; }
+.start-copy { text-align: center; }
+.start-copy .lead { margin-left: auto; margin-right: auto; max-width: 640px; }
+.start-steps { grid-template-columns: repeat(3, 1fr); gap: 12px; text-align: left; margin-top: 28px; }
+.start-steps li { background: #fff; border: 2px solid var(--proj-line); border-radius: 16px; padding: 14px; }
+.start-form { padding: 32px; }
+.country-grid { grid-template-columns: repeat(4, 1fr); }
+
+/* ───────── 빔프로젝터에서도 잘 보이게: 연한 회색 대신 또렷한 색·진한 테두리 ───────── */
+:root { --muted: #5d616c; --bg: #e7e9ef; --line: #d6d9e0; --line-strong: #b7bbc6; --proj-line: #f0b9a8; }
+body { color: var(--ink); }
+.card { border-color: var(--line); box-shadow: 0 1px 2px rgba(20, 20, 30, .06), 0 6px 18px rgba(20, 20, 30, .07); }
+.start { background: linear-gradient(180deg, #ffd7c9 0%, #ffe6dd 45%, #fff0ea 100%); }
+.start h1 { color: #17171a; }
+.lead { color: #2c2d33; }
+.pill { background: #fff; color: var(--coral-d); font-weight: 700; border: 2px solid var(--proj-line); }
+.start-form { background: #fff; border: 2px solid var(--proj-line); box-shadow: 0 12px 36px rgba(200, 70, 40, .16); }
+.start-form h2 { font-size: 22px; }
+.country-search { background: #f7f8fa; }
+.country-opt { border: 2px solid var(--line-strong); box-shadow: none; padding: 11px; font-size: 15px; }
+.country-opt:has(input:checked) { border: 3px solid var(--coral); padding: 10px; }
+.country-opt .cc { background: #e4e6eb; color: #3f434d; }
+.country-level { font-size: 13px; }
+.country-level small { color: var(--muted); }
+.country-summary { background: #fff4f0; border: 2px solid var(--proj-line); border-left: 6px solid var(--coral); font-size: 14px; }
+.pick { border: 2px solid var(--line-strong); font-size: 13.5px; }
+.pick.on { border-color: var(--coral); }
+.start-form input:not([type='radio']) { border: 2px solid var(--line-strong); min-height: 46px; font-size: 15px; }
+.start-foot { color: #4a4d57; }
+.badge.level { font-weight: 800; }
+
+@media (max-width: 860px) {
+  .country-grid { grid-template-columns: repeat(3, 1fr); }
+  .start-steps { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .start-hero { padding: 8px 16px 28px; }
+  .start-form { padding: 20px; }
+  .country-grid { grid-template-columns: repeat(2, 1fr); }
+  .start-copy { text-align: left; }
+}
