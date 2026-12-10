@@ -608,3 +608,15 @@ input:disabled { background: var(--fill); }
 .pick:hover { background: #fff; box-shadow: 0 3px 10px rgba(20, 20, 40, 0.10); }
 @media (max-width: 640px) { .start-form { padding: 4px 0 0; } }
 .start .start-form input:not([type='checkbox']):not([type='file']):not([type='radio']) { background: #fff; box-shadow: 0 1px 3px rgba(20, 20, 40, 0.06); }
+
+/* 배경과 하얀 박스 대비 높이기 (테두리 없이: 배경을 진하게 + 그림자) */
+:root { --bg: #e4e7ed; --box-shadow: 0 1px 2px rgba(20, 24, 40, 0.10), 0 4px 12px rgba(20, 24, 40, 0.08); }
+.start { background: #d9dde6; }
+.start .start-form input:not([type='checkbox']):not([type='file']):not([type='radio']),
+.country-opt, .pick, .country-summary { box-shadow: var(--box-shadow); }
+.country-opt:hover, .pick:hover { box-shadow: 0 2px 4px rgba(20, 24, 40, 0.12), 0 8px 20px rgba(20, 24, 40, 0.12); }
+.country-opt .cc { background: #e4e7ed; }
+.start-steps li span { color: #555a66; }
+.country-level small, .picks-head small, .start-form small.muted { color: #555a66; }
+.pill { background: #fff; }
+.card { box-shadow: var(--box-shadow); }
