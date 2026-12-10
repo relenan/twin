@@ -12,6 +12,7 @@ const blank = () => ({
   notes: {}, // itemId -> 메모
   custom: [], // 직접 추가한 서류
   hidden: [], // 숨긴 기본 서류 id
+  money: { budget: null, expenses: [] }, // 가계부: budget { amount, currency }, expenses [{ id, date, title, cat, amount, currency, addedAt }]
   createdAt: null,
   lab: { anonId: uid(), events: [], trials: [], visitDays: [] },
 });

@@ -14,11 +14,13 @@ import { renderSocial } from './views/social.js';
 import { renderSettings } from './views/settings.js';
 import { renderLab } from './views/lab.js';
 import { renderCatchup } from './views/catchup.js';
+import { renderMoney } from './views/money.js';
 
 const VIEWS = {
   home: { title: '홈', render: renderHome },
   time: { title: '일정', render: renderTime },
   docs: { title: '서류', render: renderDocs },
+  money: { title: '가계부', render: renderMoney },
   social: { title: '커뮤니티', render: renderSocial },
   catchup: { title: '이미 한 서류 정리', render: renderCatchup, nav: 'docs' },
   settings: { title: '설정', render: renderSettings },
