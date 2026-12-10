@@ -10,7 +10,7 @@ const configured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 // 아이디 로그인: Supabase 는 이메일로 계정을 만들어서, 아이디를 내부 주소로 바꿔 써요(실제 메일 아님).
 // supabase/account.sql 의 login_id_available() 도 같은 주소를 써요. 바꾸면 둘 다 바꿔야 해요.
 const ID_DOMAIN = 'id.twin.invalid';
-export const idEmail = (loginId) => `@${ID_DOMAIN}`;
+export const idEmail = (loginId) => `${String(loginId).trim().toLowerCase()}@${ID_DOMAIN}`;
 export const LOGIN_ID_RE = /^[a-z][a-z0-9_]{3,19}$/;
 
 export const BOARDS = {
