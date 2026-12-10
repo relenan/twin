@@ -1,7 +1,7 @@
 // 시작하기: 나라 · 파견 학교 · 출국일 세 가지로 1년 계획을 만들어요. 가입 없이 이 기기에만 저장.
 import { COUNTRIES, LEVELS, SCHOOL_ITEMS, countryOf } from '../data/countries.js';
 import { getState, update, importJSON } from '../store.js';
-import { esc, today, addDays, toast } from '../util.js';
+import { esc, today, addDays, toast, privacyModal } from '../util.js';
 import { track } from '../track.js';
 
 export function renderStart(root, { params }) {
@@ -27,7 +27,7 @@ export function renderStart(root, { params }) {
 
   root.innerHTML = `
   <div class="start">
-    <header class="start-top"><span class="logo">twin</span><span class="pill">웹 MVP · ${COUNTRIES.length}개 나라</span></header>
+    <header class="start-top"><span class="logo">twin</span><span class="pill">${COUNTRIES.length}개 나라 지원</span></header>
     <section class="start-hero">
       <div class="start-copy">
         <p class="eyebrow">교환학생 AI 친구</p>
@@ -36,7 +36,7 @@ export function renderStart(root, { params }) {
         <ol class="start-steps">
           <li><b>나라 고르기</b><span>${COUNTRIES.length}개 나라 · 나라마다 다른 비자·도착 후 절차</span></li>
           <li><b>출국일 넣기</b><span>모든 마감일이 자동으로 계산돼요</span></li>
-          <li><b>오늘 할 일 하나씩</b><span>끝나면 '완료했어요'만 누르면 돼요</span></li>
+          <li><b>오늘 할 일 하나씩</b><span>끝나면 '다 했어요'만 누르면 돼요</span></li>
         </ol>
       </div>
       <form class="start-form card" id="start-form">
@@ -59,7 +59,7 @@ export function renderStart(root, { params }) {
         ${editing ? '<a class="center small" href="#/settings">취소</a>' : '<button type="button" class="link small center" id="import-btn">백업 파일 불러오기</button><input type="file" id="import-file" accept="application/json" hidden />'}
       </form>
     </section>
-    <footer class="start-foot muted small">안내하는 날짜는 출국일 기준 권장일이에요. 비자 규정은 체류 기간·해마다 달라질 수 있으니 최종 확인은 학교·대사관 공식 안내로 해 주세요.</footer>
+    <footer class="start-foot muted small">안내하는 날짜는 출국일 기준 권장일이에요. 비자 규정은 체류 기간·해마다 달라질 수 있으니 최종 확인은 학교·대사관 공식 안내로 해 주세요.<br>© 2026 twin · <button type="button" class="link small" id="privacy">개인정보 처리 안내</button></footer>
   </div>`;
 
   const form = root.querySelector('#start-form');
@@ -95,6 +95,7 @@ export function renderStart(root, { params }) {
     location.hash = first ? '#/catchup' : '#/home';
   });
 
+  root.querySelector('#privacy').addEventListener('click', privacyModal);
   root.querySelector('#import-btn')?.addEventListener('click', () => root.querySelector('#import-file').click());
   root.querySelector('#import-file')?.addEventListener('change', async (e) => {
     const file = e.target.files[0];

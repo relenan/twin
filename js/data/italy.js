@@ -79,7 +79,7 @@ export const SUMMARIES = {
     ],
     sources: [
       { type: 'official', name: 'Prenot@mi', url: 'https://prenotami.esteri.it' },
-      { type: 'review', name: '발표자 2025년 이탈리아 남부 파견 경험' },
+      { type: 'review', name: '2025년 이탈리아 남부 파견생 경험' },
     ],
     verified: null,
   },

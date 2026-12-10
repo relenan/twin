@@ -501,3 +501,6 @@ button.tl-month:hover { background: var(--coral-l); color: var(--coral-d); }
   .guide-steps { grid-template-columns: 1fr; }
   .country-grid { grid-template-columns: repeat(2, 1fr); }
 }
+
+.privacy-list { margin: 0; padding-left: 18px; display: grid; gap: 10px; font-size: 13.5px; line-height: 1.55; color: var(--ink-2); }
+.privacy-list b { display: block; color: var(--ink); }

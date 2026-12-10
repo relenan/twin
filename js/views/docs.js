@@ -222,7 +222,7 @@ function summaryModal(i) {
       <ol class="sum-steps">${s.steps.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
       <div class="sum-sources">
         ${s.sources.map((src) => `<p><span class="tag ${src.type}">${src.type === 'official' ? '공식' : '후기'}</span>${src.url ? `<a href="${esc(src.url)}" target="_blank" rel="noopener">${esc(src.name)}</a>` : esc(src.name)}</p>`).join('')}
-        <p class="muted small">${s.verified ? `확인일 ${fmtDot(s.verified)}` : '확인 필요 · 요약은 공식 안내로 다시 확인해 주세요'}</p>
+        <p class="muted small">${s.verified ? `확인일 ${fmtDot(s.verified)}` : '최종 확인은 위 공식 안내에서 해 주세요'}</p>
       </div>
       <button class="btn dark block" data-close>닫기</button>
     </div>`);

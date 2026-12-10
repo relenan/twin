@@ -112,6 +112,22 @@ export function modal(html, { onClose, wide = false } = {}) {
   return { el: wrap.firstElementChild, close };
 }
 
+// 개인정보 처리 안내 (실제 저장 방식 그대로)
+export function privacyModal() {
+  modal(`
+    <div class="summary">
+      <h3>개인정보 처리 안내</h3>
+      <ul class="privacy-list">
+        <li><b>서류 체크·메모·일정</b> 지금 쓰는 브라우저에만 저장돼요. 가입하지 않아도 쓸 수 있어요.</li>
+        <li><b>보관함 파일 (여권 사본 등)</b> 이 기기 브라우저 안에만 저장되고, 서버로 보내지 않아요.</li>
+        <li><b>커뮤니티 가입 정보</b> 이메일·닉네임·지금 상태·나라·파견 학교·출국일을 저장해요. 다른 사람에게는 닉네임·상태·나라·파견 학교·포인트만 보이고, 이메일과 출국일은 보이지 않아요.</li>
+        <li><b>이용 기록</b> 계획 만들기·가입·첫 할 일 완료 같은 사용 기록을 무작위 번호로 남겨 서비스를 고치는 데 써요. 서류 내용과 파일은 남기지 않아요.</li>
+        <li><b>지우기</b> 설정 → '처음부터 다시'를 누르면 이 기기의 계획과 보관함 파일이 모두 지워져요.</li>
+      </ul>
+      <button class="btn dark block" data-close>닫기</button>
+    </div>`);
+}
+
 export function confirmBox(message, okLabel = '확인') {
   return new Promise((resolve) => {
     let ok = false;

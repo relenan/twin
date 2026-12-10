@@ -19,7 +19,7 @@ export async function renderSocial(main, { state, plan, params, go }) {
   const boardName = (k) => (k === 'country' ? `<span>${esc(country.name)} 교환 게시판</span>` : BOARDS[k].name);
 
   main.innerHTML = `
-  ${social.mode === 'local' ? '<p class="demo-note">지금은 <b>이 기기 데모 모드</b>예요. Supabase를 연결하기 전이라 글은 이 브라우저에만 저장되고, <b>예시</b> 표시 글은 화면 확인용이에요.</p>' : ''}
+  ${social.mode === 'local' ? '<p class="demo-note">지금은 서버에 연결되지 않아 글이 이 브라우저에만 저장돼요.</p>' : ''}
   <div class="boards">
     ${Object.entries(BOARDS).map(([k, b]) => `<a class="board-card ${k === board ? 'active' : ''}" href="#/social?board=${k}">
       <span class="board-ico">${b.icon}</span>
@@ -91,8 +91,8 @@ function composerHTML(me, board, tag, plan, itemTitle, country) {
   const note = {
     school: '같은 학교 파견생과 다녀온 선배가 볼 수 있어요.',
     country: `${esc(country.name)}(으)로 가는 모든 사람이 볼 수 있어요.`,
-    question: '파일럿 기간에는 운영자가 같은 학교 선배를 직접 연결해 드려요.',
-    review: '후기를 쓰면 100P가 쌓여요. 에타 강의평가처럼, 써야 쌓여요.',
+    question: '같은 나라·학교를 먼저 다녀온 선배가 답해 줘요.',
+    review: '후기를 쓰면 100P가 쌓여요. 다음에 떠나는 학생에게 가장 큰 도움이 돼요.',
   }[board];
   return `<div class="row gap center-y"><span class="sum-ico">${BOARDS[board].icon}</span><div><b>글쓰기</b><small class="muted block">${note}</small></div></div>
     <form class="form" id="post-form">
