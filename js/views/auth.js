@@ -68,7 +68,7 @@ export function renderAuth(root, { params, onAuthed }) {
                </div>
                <div class="af">
                  <label for="su-school">소속 학교 <i>*</i></label>
-                 <input id="su-school" name="home_school" maxlength="60" placeholder="예: 한국대학교" required />
+                 <input id="su-school" name="home_school" maxlength="60" placeholder="예: 한국대학교" value="${esc(p?.home_school || '')}" required />
                </div>
                <div class="af">
                  <label for="su-sid">학번 <i>*</i></label>

@@ -5,6 +5,7 @@
 // - desc 는 처음 보는 사람도 알 수 있게 한 줄로. official 은 공식 안내 링크.
 // - 비자 규정은 체류 기간·국적·해마다 달라져요. 모든 나라 정보는 초안이니 공식 출처로 확인한 뒤 고쳐 주세요.
 import { ITALY_ITEMS, SUMMARIES, HOST_SCHOOLS_IT } from './italy.js';
+import { HOME_SCHOOLS } from './home-schools.js';
 
 export { SUMMARIES };
 
@@ -219,6 +220,101 @@ export const COUNTRIES = [
       { id: 'ca-bank', folder: 'arrival', title: '현지 유심·계좌 만들기', desc: '현지 번호와 계좌가 있으면 생활이 편해요.', to: '본인', anchor: 'arrival', offset: 5 },
     ],
   },
+
+  // ───────── 가천대 파견교가 있는 나라 (2026.12 추가) ─────────
+  // 한 학기(90일 넘게) 교환학생 기준. 공식 안내는 official 링크와 파견교 국제처 안내로 꼭 확인하세요.
+  {
+    code: 'PL', name: '폴란드', level: 'HARD',
+    summary: '90일 넘게 공부하면 출국 전 내셔널 비자(D) — 주한 폴란드 대사관',
+    items: [
+      passport('pl'), acceptance('pl'),
+      { id: 'pl-form', folder: 'visa', title: '내셔널 비자(D) 신청서 · 대사관 예약', desc: 'e-Konsulat 사이트에서 신청서를 쓰고 출력해 서명한 뒤, 주한 폴란드 대사관 방문 날짜를 잡아요.', to: '주한 폴란드 대사관', anchor: 'departure', offset: -60, hint: '입국 15일 전까지 신청 · 처리 평균 15일', official: { name: '주한 폴란드 대사관 (D 비자)', url: 'https://www.gov.pl/web/hanguk/visa-type-d' }, alert: 'booking', short: '비자 예약' },
+      insurance('pl', '쉥겐 기준 의료보험 · 체류 기간 전체'), bank('pl'), housing('pl', '기숙사 확인서 · 계약서 (비자 서류)'),
+      { id: 'pl-translate', folder: 'visa', title: '서류 영문(폴란드어) 번역', desc: '한국어 서류는 영어나 폴란드어 번역본을 같이 내요. 원본과 사본도 함께 챙겨요.', to: '대사관', anchor: 'departure', offset: -50 },
+      photo('pl', -55), visit('pl', -45), receive('pl', -25), flight('pl'), carry('pl'),
+      incoming('pl'),
+      { id: 'pl-meldunek', folder: 'arrival', title: '거주지 등록 (Meldunek, 필요 시)', desc: '오래 머무는 외국인은 사는 곳을 구청에 등록해요. 학교·기숙사 안내를 따라요.', to: '구청 (Urząd)', anchor: 'arrival', offset: 30, alert: 'arrival', short: '거주지 등록' },
+    ],
+  },
+  {
+    code: 'LT', name: '리투아니아', level: 'HARD',
+    summary: '교환학생은 내셔널 비자(D) — MIGRIS 온라인 신청 + 비자센터 방문',
+    items: [
+      passport('lt'), acceptance('lt'),
+      { id: 'lt-epis', folder: 'visa', title: 'EPIS 중개 번호 받기', desc: '파견교가 이민 시스템에 나를 등록하고 알려주는 번호예요. 비자 신청서에 적어요.', to: '파견교', anchor: 'departure', offset: -80 },
+      { id: 'lt-migris', folder: 'visa', title: '내셔널 비자(D) MIGRIS 신청 · 방문 예약', desc: '리투아니아 이민 시스템(MIGRIS)에 신청서를 내고 비자센터 방문 날짜를 잡아요.', to: '리투아니아 이민국 · 비자센터', anchor: 'departure', offset: -65, hint: '처리 15~45일', official: { name: 'MIGRIS (리투아니아 이민국)', url: 'https://www.migracija.lt' }, alert: 'booking', short: '비자 신청' },
+      insurance('lt', '쉥겐 기준 의료보험'), bank('lt'), housing('lt'), photo('lt', -65), visit('lt', -50, '비자센터 방문 · 지문·서류 제출'), receive('lt', -20), flight('lt'), carry('lt'),
+      incoming('lt', true),
+    ],
+  },
+  {
+    code: 'RO', name: '루마니아', level: 'HARD',
+    summary: '출국 전 장기 학업 비자(D/SD) → 도착 후 30일 안에 체류허가',
+    items: [
+      passport('ro'), acceptance('ro'),
+      { id: 'ro-visa', folder: 'visa', title: '장기 학업 비자(D/SD) 신청 · 예약', desc: '루마니아 전자비자 사이트에서 신청서를 쓰고 대사관 방문 날짜를 잡아요. 출발 45일 전쯤 내는 걸 권해요.', to: '주한 루마니아 대사관', anchor: 'departure', offset: -60, hint: '출발 3개월~45일 전', official: { name: '루마니아 전자비자 (eVISA)', url: 'https://evisa.mae.ro' }, alert: 'booking', short: '비자 신청' },
+      insurance('ro'), bank('ro'), housing('ro'), photo('ro', -60), visit('ro', -45), receive('ro', -20), flight('ro'), carry('ro'),
+      incoming('ro'),
+      { id: 'ro-permit', folder: 'arrival', title: '체류허가 신청 (IGI)', desc: '비자는 90일만 유효해서, 도착 후 30일 안에 이민청(IGI)에 체류허가를 신청해요.', to: '루마니아 이민청 (IGI)', anchor: 'arrival', offset: 30, hint: '도착 후 30일 안', official: { name: 'IGI', url: 'https://igi.mai.gov.ro' }, alert: 'arrival', short: '체류허가' },
+    ],
+  },
+  {
+    code: 'TH', name: '태국', level: 'HARD',
+    summary: '출국 전 학생 비자(Non-Immigrant ED) 전자 신청, 도착 후 90일마다 신고',
+    items: [
+      passport('th'), acceptance('th', '입학허가서 · 파견교 공문'),
+      { id: 'th-evisa', folder: 'visa', title: '학생 비자(Non-ED) 전자 신청', desc: '태국 전자비자 사이트에서 신청해요. 무비자로 들어가면 학생 비자로 다시 바꿔야 해서 미리 받는 게 편해요.', to: '주한 태국 대사관 (전자비자)', anchor: 'departure', offset: -45, official: { name: 'Thai e-Visa', url: 'https://www.thaievisa.go.th' }, alert: 'booking', short: '비자 신청' },
+      bank('th'), insurance('th'), photo('th', -45), receive('th', -20), housing('th'), flight('th'), carry('th'),
+      incoming('th'),
+      { id: 'th-90day', folder: 'arrival', title: '90일 체류 신고', desc: '도착(또는 지난 신고)부터 90일마다 이민국에 머무는 곳을 신고해요. 늦으면 벌금이 있어요.', to: '태국 이민국', anchor: 'arrival', offset: 90, hint: '90일 전후 7일 안', official: { name: '태국 이민국', url: 'https://www.immigration.go.th' }, alert: 'arrival', short: '90일 신고' },
+      { id: 'th-reentry', folder: 'arrival', title: '재입국 허가 (여행 갈 때)', desc: '머무는 동안 태국 밖으로 여행 갔다 오려면 출국 전에 재입국 허가를 받아요.', to: '태국 이민국 · 공항', anchor: 'arrival', offset: 30, hint: '해외여행 계획이 있으면' },
+    ],
+  },
+  {
+    code: 'HU', name: '헝가리', level: 'MIDDLE',
+    summary: '무비자로 입국 후 90일 안에 학업 체류허가 (Enter Hungary 온라인)',
+    items: [
+      passport('hu'), acceptance('hu'), insurance('hu', '체류 기간 전체 의료보험'), bank('hu'), housing('hu', '주소 증명 (체류허가 서류)'), photo('hu', -40), flight('hu'), carry('hu'),
+      incoming('hu'),
+      { id: 'hu-permit', folder: 'arrival', title: '학업 체류허가 신청 (Enter Hungary)', desc: '무비자로 들어간 뒤 합법 체류 기간(90일) 안에 온라인으로 체류허가를 신청해요. 결정까지 30일쯤 걸려요.', to: '헝가리 이민청 (OIF)', anchor: 'arrival', offset: 14, hint: '입국 후 90일 안 · 빨리 낼수록 좋아요', official: { name: 'Enter Hungary', url: 'https://enterhungary.gov.hu' }, alert: 'arrival', short: '체류허가' },
+      { id: 'hu-biometric', folder: 'arrival', title: '지문·사진 등록 · 체류허가 카드 받기', desc: '신청 후 이민청 방문 날짜에 지문과 사진을 등록하고, 승인되면 카드를 받아요.', to: '헝가리 이민청 (OIF)', anchor: 'arrival', offset: 40 },
+    ],
+  },
+  {
+    code: 'MT', name: '몰타', level: 'MIDDLE',
+    summary: '90일 넘게 머물면 체류허가 (2024년부터 장기 비자를 요구하는 안내도 있어요)',
+    items: [
+      passport('mt'), acceptance('mt'),
+      { id: 'mt-visa', folder: 'visa', title: '장기 체류 비자 필요 여부 확인', desc: '90일을 넘으면 장기 비자가 필요하다는 안내(2024.3~)와 입국 후 체류허가만 받으면 된다는 안내가 함께 있어요. 파견교 국제처에 꼭 물어봐요.', to: '파견교 국제처 · Identità', anchor: 'departure', offset: -75, official: { name: 'Identità (몰타 이민청)', url: 'https://identita.gov.mt' }, alert: 'booking', short: '비자 확인' },
+      insurance('mt', '체류 기간 전체 의료보험'), bank('mt'), housing('mt'), flight('mt'), carry('mt'),
+      incoming('mt'),
+      { id: 'mt-permit', folder: 'arrival', title: '체류허가 신청 (Identità)', desc: '90일 넘게 공부하면 입국 후 90일 안에 Identità에 학생 체류허가를 신청해요.', to: 'Identità', anchor: 'arrival', offset: 30, hint: '입국 후 90일 안', alert: 'arrival', short: '체류허가' },
+    ],
+  },
+  {
+    code: 'MY', name: '말레이시아', level: 'MIDDLE',
+    summary: '파견교가 EMGS로 학생패스 신청 → eVAL 받고 입국 → 7일 안에 건강검진',
+    items: [
+      passport('my'), acceptance('my'),
+      { id: 'my-emgs', folder: 'visa', title: '학생패스 신청 서류 내기 (EMGS)', desc: '파견교가 말레이시아 교육청(EMGS)에 학생패스를 신청해요. 여권 사본·사진·건강 신고서를 학교에 내요.', to: '파견교 · EMGS', anchor: 'departure', offset: -90, official: { name: 'EMGS (Education Malaysia)', url: 'https://educationmalaysia.gov.my' } },
+      { id: 'my-eval', folder: 'visa', title: '비자 승인서 (eVAL) 받기', desc: '승인되면 eVAL이 나와요. 이걸 들고 입국해야 해요. 일반 관광 입국으로 들어가면 학생패스로 바꿀 수 없어요.', to: 'EMGS · 말레이시아 이민국', anchor: 'departure', offset: -30, hint: '관광 입국 X · eVAL로 입국', alert: 'booking', short: 'eVAL', vault: true },
+      insurance('my', 'EMGS 지정 보험 여부 확인'), housing('my'), flight('my'), carry('my'),
+      { id: 'my-medical', folder: 'arrival', title: '입국 후 건강검진 (EMGS 지정 병원)', desc: '도착 후 7일 안에 학교 병원이나 지정 병원에서 건강검진을 받아야 학생패스가 나와요.', to: 'EMGS 지정 병원', anchor: 'arrival', offset: 7, hint: '도착 후 7일 안', alert: 'arrival', short: '건강검진' },
+      incoming('my'),
+      { id: 'my-pass', folder: 'arrival', title: '여권에 학생패스 붙이기', desc: '건강검진 뒤 학교에 여권을 맡기면 학생패스 스티커(또는 i-Kad)를 받아요.', to: '파견교 · 이민국', anchor: 'arrival', offset: 30 },
+    ],
+  },
+  {
+    code: 'IE', name: '아일랜드', level: 'EASY',
+    summary: '비자 없이 입국, 90일 넘게 머물면 90일 안에 이민국 등록(IRP)',
+    items: [
+      passport('ie'), acceptance('ie', '입학허가서 (입국 심사·등록에 필요)', -60),
+      insurance('ie', '사설 의료보험 · 이민국 등록에 필요'), bank('ie', '재정 증명 (이민국 등록용)', '등록 기준 금액은 공식 안내로 확인'), housing('ie'), flight('ie'), carry('ie'),
+      incoming('ie'),
+      { id: 'ie-irp', folder: 'arrival', title: '이민국 등록 · IRP 카드 신청', desc: '90일 넘게 머물면 도착 후 90일 안에 이민국에 등록해 IRP 카드를 받아요. 한 학기 교환은 보통 Stamp 2A예요.', to: '아일랜드 이민국 (ISD)', anchor: 'arrival', offset: 30, hint: '도착 후 90일 안 · 예약 필요', official: { name: 'Irish Immigration', url: 'https://www.irishimmigration.ie' }, alert: 'arrival', short: '이민국 등록' },
+      { id: 'ie-phone', folder: 'arrival', title: '현지 유심·계좌 만들기', desc: '현지 번호와 계좌가 있으면 생활이 편해요.', to: '본인', anchor: 'arrival', offset: 5 },
+    ],
+  },
 ];
 
 // 나라별로 한국 학생이 교환학생으로 많이 가는 학교 (예시). 실제로 갈 수 있는 학교는 소속 대학 국제처의 협정교 목록으로 정해져요.
@@ -237,7 +333,8 @@ const SCHOOLS = {
   GB: ['유니버시티 칼리지 런던 (UCL)', '킹스 칼리지 런던 (King’s College London)', '맨체스터 대학교 (The University of Manchester)', '에든버러 대학교 (The University of Edinburgh)', '워릭 대학교 (University of Warwick)', '리즈 대학교 (University of Leeds)', '셰필드 대학교 (The University of Sheffield)', '노팅엄 대학교 (University of Nottingham)'],
   CA: ['토론토 대학교 (University of Toronto)', '브리티시컬럼비아 대학교 (University of British Columbia)', '맥길 대학교 (McGill University)', '워털루 대학교 (University of Waterloo)', '퀸스 대학교 (Queen’s University)', '웨스턴 대학교 (Western University)', '오타와 대학교 (University of Ottawa)', '앨버타 대학교 (University of Alberta)'],
 };
-for (const c of COUNTRIES) c.schools ||= SCHOOLS[c.code] || [];
+// 일반 추천 학교가 없는 나라는 등록된 소속 대학 파견교 이름을 추천으로 써요.
+for (const c of COUNTRIES) c.schools ||= SCHOOLS[c.code] || [...new Set(HOME_SCHOOLS.flatMap((h) => h.partners).filter((p) => p.country === c.code).map((p) => p.name))];
 
 const BY_CODE = new Map(COUNTRIES.map((c) => [c.code, c]));
 export const countryOf = (code) => BY_CODE.get(code) || COUNTRIES[0];

@@ -761,3 +761,28 @@ input:disabled { background: var(--fill); }
   .auth h1 { font-size: 30px; }
   .account-info { grid-template-columns: 1fr; }
 }
+/* ───── 우리 학교 파견교 (시작 화면) ───── */
+.home-picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.home-note { margin: 8px 0 0; font-size: 13px; color: #555a66; }
+.home-note:empty { display: none; }
+.home-note.on { background: #eef8f6; color: #136f63; padding: 9px 12px; border-radius: 10px; }
+.home-note.on .muted { color: #4d7f78; }
+.country-opt .cnt { font-style: normal; font-size: 11px; font-weight: 700; margin-left: auto; color: var(--teal); white-space: nowrap; }
+.country-opt.no-partner { opacity: .55; }
+.country-opt.no-partner .cnt { color: var(--muted); }
+.country-opt:has(input:checked) .cnt { color: #fff; }
+.country-opt:has(input:checked) .cnt ~ * { margin-left: 4px; }
+.more-countries { margin-top: 10px; }
+.partner-list { display: grid; gap: 8px; max-height: 340px; overflow: auto; padding: 2px; }
+.partner { display: grid; gap: 4px; text-align: left; background: #fff; border: 1.5px solid transparent; border-radius: 12px; padding: 11px 13px; box-shadow: var(--box-shadow, 0 1px 3px rgba(20, 20, 40, 0.08)); cursor: pointer; font: inherit; color: var(--ink); }
+.partner:hover { box-shadow: 0 2px 4px rgba(20, 24, 40, 0.12), 0 8px 20px rgba(20, 24, 40, 0.12); }
+.partner.on { border-color: var(--coral); background: #fff6f3; }
+.partner .pt-top { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
+.partner .pt-top b { font-size: 14px; line-height: 1.35; }
+.partner.on .pt-top b::before { content: '✓ '; color: var(--coral); }
+.pt-type { flex: none; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #eaf2ff; color: #2f6fd6; }
+.pt-type.visit { background: #fff1e0; color: #b8650b; }
+.pt-req { font-size: 12.5px; color: #555a66; }
+.pt-note { font-size: 12px; color: #6a6e79; }
+.pt-note.warn { color: #c2410c; font-weight: 600; }
+.pt-legend { margin: 2px 0 0; }

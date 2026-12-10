@@ -74,6 +74,7 @@ python serve.py
 | 서류 목록, 권장일(출국일 기준 며칠 전), 제출처, 공식 링크 | `js/data/italy.js` 의 `ITEMS` |
 | 블로그 요약, 출처, 확인일 | `js/data/italy.js` 의 `SUMMARIES` (확인하면 `verified: '2026-12-10'`) |
 | 파견 학교 자동완성 목록 | `js/data/italy.js` 의 `HOST_SCHOOLS` |
+| 소속 대학별 파견교 목록 (가천대 62곳, GPA·어학 기준) | `js/data/home-schools.js` 의 `HOME_SCHOOLS` — 학교 하나를 더 추가하면 시작 화면이 그 학교 기준으로 바뀌어요 |
 | 알림 규칙 (D-90, D-60, D-14, 8근무일) | `js/plan.js` 의 `alerts` |
 | 색·간격 | `css/style.css` 맨 위 `:root` |
 | Supabase 표·권한 | `supabase/schema.sql` · `supabase/account.sql` |
@@ -98,6 +99,7 @@ twin-web/
     app.js            라우터 · 상단바 · 알림 · 검색
     config.js         Supabase 주소·키
     data/italy.js     서류 26종 · 블로그 요약
+    data/home-schools.js  소속 대학별 파견교 (가천대 2026.12.04 기준)
     plan.js           출국일 → 마감일·1년 막대·알림 계산
     store.js          이 기기 저장 (localStorage, IndexedDB 보관함)
     social.js         Supabase / 데모 모드
