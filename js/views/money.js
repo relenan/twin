@@ -2,8 +2,9 @@
 // 지출은 서류 체크처럼 이 기기 브라우저에만 저장돼요(state.money).
 import { update } from '../store.js';
 import { countryOf } from '../data/countries.js';
-import { esc, today, addDays, monthStart, addMonths, parse, uid, modal, toast, confirmBox } from '../util.js';
+import { esc, today, addDays, monthStart, addMonths, daysInMonth, parse, uid, modal, toast, confirmBox } from '../util.js';
 import { track } from '../track.js';
+import { SAMPLE_BUDGET, SAMPLE_THIS_MONTH, SAMPLE_LAST_MONTH, SAMPLE_TWO_MONTHS_AGO } from '../data/money-sample.js';
 
 // 나라 → 돈 단위
 const CURRENCY = { IT: 'EUR', ES: 'EUR', FR: 'EUR', DE: 'EUR', NL: 'EUR', US: 'USD', CN: 'CNY', SG: 'SGD', JP: 'JPY', AU: 'AUD', TW: 'TWD', HK: 'HKD', GB: 'GBP', CA: 'CAD' };
@@ -32,10 +33,37 @@ const md = (s) => `${parse(s).getMonth() + 1}.${String(parse(s).getDate()).padSt
 const ym = (s) => s.slice(0, 7);
 const ymLabel = (m) => `${m.slice(0, 4)}년 ${Number(m.slice(5, 7))}월`;
 
+// 예시(더미) 지출 채우기: js/data/money-sample.js 의 3개월치를 오늘 기준 날짜와 나라 돈으로 바꿔 넣어요.
+function fillSample(cur) {
+  const k = SCALE[cur] || 1;
+  const p = digits(cur) ? 100 : 1;
+  const r = (n) => Math.round(n * k * p) / p;
+  const t = today();
+  const start = monthStart(t);
+  const inMonth = (first, d) => `${first.slice(0, 8)}${String(Math.min(d, daysInMonth(first))).padStart(2, '0')}`;
+  const now = new Date().toISOString();
+  const rows = [
+    ...SAMPLE_THIS_MONTH.map(([ago, ...rest]) => [addDays(t, -ago) < start ? start : addDays(t, -ago), ...rest]),
+    ...SAMPLE_LAST_MONTH.map(([d, ...rest]) => [inMonth(addMonths(t, -1), d), ...rest]),
+    ...SAMPLE_TWO_MONTHS_AGO.map(([d, ...rest]) => [inMonth(addMonths(t, -2), d), ...rest]),
+  ];
+  update((s) => {
+    s.money ||= { budget: null, expenses: [] };
+    if (!s.money.budget) s.money.budget = { amount: r(SAMPLE_BUDGET), currency: cur, sample: true };
+    s.money.expenses.push(...rows.map(([date, title, cat, amt]) => ({ id: uid(), date, title, cat, amount: r(amt), currency: cur, addedAt: now, sample: true })));
+  });
+}
+
 export function renderMoney(main, { state, params, refresh, go }) {
   const country = countryOf(state.profile.country);
   const cur = currencyFor(country.code);
+  // 가계부를 처음 열면 예시 데이터로 한 번 채워요. 지운 뒤에는 다시 채우지 않아요.
+  if (!state.money?.sampleShown && !(state.money?.expenses || []).length) {
+    fillSample(cur);
+    update((s) => (s.money.sampleShown = true));
+  }
   const m = state.money || { budget: null, expenses: [] };
+  const sampleCount = m.expenses.filter((e) => e.sample).length;
   const mine = m.expenses.filter((e) => e.currency === cur);
   const other = m.expenses.length - mine.length;
 
@@ -72,6 +100,7 @@ export function renderMoney(main, { state, params, refresh, go }) {
       <div><p class="money-eyebrow">${esc(country.name)} · ${cur}</p><h1>가계부</h1></div>
       <button class="btn primary money-add" id="money-add">＋ 지출 추가</button>
     </header>
+    ${sampleCount ? `<div class="money-sample-bar"><span><b>예시 데이터예요</b> 화면이 어떻게 보이는지 보여주려고 넣은 지출 ${sampleCount}개예요. 내 지출을 적기 전에 지워 주세요.</span><button class="btn small ghost" id="money-clear-sample">예시 지우기</button></div>` : ''}
 
     <div class="money-grid">
       <section class="money-sum">
@@ -122,23 +151,18 @@ export function renderMoney(main, { state, params, refresh, go }) {
   main.querySelector('#money-budget').addEventListener('click', openBudget);
   main.querySelectorAll('.money-row').forEach((b) => b.addEventListener('click', () => openExpense(m.expenses.find((e) => e.id === b.dataset.id))));
   main.querySelector('#money-sample')?.addEventListener('click', () => {
-    const k = SCALE[cur];
-    const r = (n) => Math.round(n * k * (digits(cur) ? 100 : 1)) / (digits(cur) ? 100 : 1);
-    const start = monthStart(today());
-    const day = (n) => (addDays(today(), -n) < start ? start : addDays(today(), -n));
-    const now = new Date().toISOString();
-    const samples = [
-      ['학교 식당', 'food', 8.5, 0], ['교통 정기권', 'move', 49, 1], ['마트 장보기', 'life', 24.3, 2], ['동네 카페', 'food', 4.2, 3],
-      ['유심 충전', 'life', 9.99, 4], ['친구들과 저녁', 'food', 32, 5], ['기차표', 'move', 43, 6], ['세탁실', 'life', 6, 7],
-      ['피자', 'food', 12, 8], ['박물관 입장', 'etc', 15, 9], ['생필품', 'life', 17.21, 10], ['점심', 'food', 103.3, 11], ['기념품', 'etc', 18, 12],
-    ];
+    fillSample(cur);
+    toast('예시 지출을 넣었어요');
+    go(href({ m: thisMonth }));
+  });
+  main.querySelector('#money-clear-sample')?.addEventListener('click', async () => {
+    if (!(await confirmBox(`예시 지출 ${sampleCount}개를 지울까요? 직접 적은 지출은 그대로 남아요.`, '예시 지우기'))) return;
     update((s) => {
-      s.money ||= { budget: null, expenses: [] };
-      s.money.budget = { amount: r(630), currency: cur };
-      s.money.expenses.push(...samples.map(([title, cat, amt, n]) => ({ id: uid(), date: day(n), title, cat, amount: r(amt), currency: cur, addedAt: now })));
+      s.money.expenses = s.money.expenses.filter((e) => !e.sample);
+      if (s.money.budget?.sample) s.money.budget = null;
     });
-    toast('예시 지출을 넣었어요. 하나씩 눌러서 지울 수 있어요');
-    refresh();
+    toast('예시를 지웠어요. 이제 내 지출을 적어 보세요');
+    go('#/money');
   });
 
   function openExpense(e) {
@@ -166,7 +190,7 @@ export function renderMoney(main, { state, params, refresh, go }) {
       const rec = { title: String(f.get('title')).trim(), cat: f.get('cat'), date: f.get('date'), amount };
       update((s) => {
         s.money ||= { budget: null, expenses: [] };
-        if (editing) Object.assign(s.money.expenses.find((x) => x.id === e.id), rec);
+        if (editing) Object.assign(s.money.expenses.find((x) => x.id === e.id), rec, { sample: false });
         else s.money.expenses.push({ id: uid(), currency: cur, addedAt: new Date().toISOString(), ...rec });
       });
       if (!editing) track('expense_add', { cat: rec.cat });

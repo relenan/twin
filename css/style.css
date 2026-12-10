@@ -699,3 +699,8 @@ input:disabled { background: var(--fill); }
   .money-list { padding: 4px 14px; }
   .money-legend b { font-size: 15px; }
 }
+/* 가계부 예시 데이터 안내 */
+.money-sample-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #fff; border-radius: 16px; padding: 12px 14px 12px 18px; margin-bottom: 16px; box-shadow: var(--box-shadow); font-size: 13.5px; color: var(--ink-2); }
+.money-sample-bar b { color: var(--coral-d); margin-right: 6px; }
+.money-sample-bar .btn { flex: none; }
+@media (max-width: 480px) { .money-sample-bar { flex-direction: column; align-items: stretch; } }
