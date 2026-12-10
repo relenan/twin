@@ -594,3 +594,17 @@ input:disabled { background: var(--fill); }
   .start-copy { text-align: left; }
   .lead { margin-left: 0; }
 }
+
+/* 시작 화면: 큰 카드 없이, 고르는 칸만 하얀 박스로 */
+.start-form { background: transparent; box-shadow: none; padding: 8px 0 0; border-radius: 0; }
+.start-form h2 { text-align: left; }
+.start-form input:not([type='radio']) { background: #fff; box-shadow: 0 1px 3px rgba(20, 20, 40, 0.06); }
+.start-form input:not([type='radio']):hover { background: #fff; box-shadow: 0 2px 8px rgba(20, 20, 40, 0.09); }
+.country-opt { background: #fff; box-shadow: 0 1px 3px rgba(20, 20, 40, 0.06); }
+.country-opt .cc { background: var(--fill); }
+.country-opt:hover { background: #fff; box-shadow: 0 4px 14px rgba(20, 20, 40, 0.10); }
+.country-summary { background: #fff; box-shadow: 0 1px 3px rgba(20, 20, 40, 0.06); }
+.pick { background: #fff; box-shadow: 0 1px 3px rgba(20, 20, 40, 0.06); }
+.pick:hover { background: #fff; box-shadow: 0 3px 10px rgba(20, 20, 40, 0.10); }
+@media (max-width: 640px) { .start-form { padding: 4px 0 0; } }
+.start .start-form input:not([type='checkbox']):not([type='file']):not([type='radio']) { background: #fff; box-shadow: 0 1px 3px rgba(20, 20, 40, 0.06); }
