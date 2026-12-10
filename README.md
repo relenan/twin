@@ -45,6 +45,8 @@ python serve.py
    - 배포 후: `https://<아이디>.github.io/<저장소이름>/`
 5. 가입을 쉽게 하려면 **Authentication → Providers → Email** 에서 *Confirm email* 을 끌 수 있어요. 켜 두면 가입 후 메일의 인증 링크를 눌러야 로그인돼요.
 
+커뮤니티에 예시 글이 필요하면 SQL Editor 에서 `supabase/seed.sql` 을 실행하세요(더미 사용자 19명·글 44개·답변 57개). 지우는 SQL 은 파일 맨 위에 있어요.
+
 연결되면 설정 화면에 "Supabase 연결됨"이 보이고, 데모용 예시 글은 더 이상 나오지 않아요.
 
 ### 운영자가 할 일
