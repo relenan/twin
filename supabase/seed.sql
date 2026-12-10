@@ -10,14 +10,17 @@
 -- 지우고 싶을 때 (사용자·글·답변이 한 번에 지워져요):
 --   delete from auth.users where email like '%@seed.twin.invalid';
 
--- 앱의 schoolKey() 와 같은 규칙: 괄호 안 지우기 → 공백·가운뎃점·마침표·쉼표·하이픈 지우기 → 소문자
-create or replace function pg_temp.skey(s text) returns text language sql immutable as $$
-  select lower(regexp_replace(regexp_replace(coalesce(s, ''), '\([^)]*\)', '', 'g'), '[[:space:]·.,-]', '', 'g'))
-$$;
+-- SQL Editor 에서 앞 문장이 만든 표를 뒤 문장이 못 찾는 일이 없도록, 데이터 넣는 부분 전체를 DO 블록 하나로 실행해요.
+-- 작업용 스키마(twin_seed)는 블록 끝에서 지워요.
+do $seed$
+begin
+create schema if not exists twin_seed;
 
-drop table if exists seed_users;
-create temp table seed_users (h text primary key, id uuid, nickname text, status text, country text, school text);
-insert into seed_users values
+-- 학교 키는 앱의 schoolKey() 와 같은 규칙으로 만들어요: 괄호 안 지우기 → 공백·가운뎃점·마침표·쉼표·하이픈 지우기 → 소문자
+
+drop table if exists twin_seed.users;
+create table twin_seed.users (h text primary key, id uuid, nickname text, status text, country text, school text);
+insert into twin_seed.users values
   ('napoli',    '5eed0000-0000-4000-8000-000000000001', '나폴리선배',       'returned',  'IT', '나폴리 페데리코 2세 대학교 (Università degli Studi di Napoli Federico II)'),
   ('bologna',   '5eed0000-0000-4000-8000-000000000002', '볼로냐에서살아요', 'abroad',    'IT', '볼로냐 대학교 (Università di Bologna)'),
   ('visa',      '5eed0000-0000-4000-8000-000000000003', '비자준비중',       'preparing', 'IT', '나폴리 페데리코 2세 대학교 (Università degli Studi di Napoli Federico II)'),
@@ -46,18 +49,18 @@ select '00000000-0000-0000-0000-000000000000', u.id, 'authenticated', 'authentic
        'seed-' || u.h || '@seed.twin.invalid', '', now(),
        '{"provider":"email","providers":["email"]}'::jsonb,
        jsonb_build_object('nickname', u.nickname, 'status', u.status, 'country', u.country,
-                          'host_school', u.school, 'host_school_key', pg_temp.skey(u.school)),
+                          'host_school', u.school, 'host_school_key', lower(regexp_replace(regexp_replace(coalesce(u.school, ''), '\([^)]*\)', '', 'g'), '[[:space:]·.,-]', '', 'g'))),
        now() - interval '60 days', now(), '', '', '', ''
-from seed_users u
+from twin_seed.users u
 on conflict (id) do nothing;
 
 -- 다시 실행할 때를 대비해 프로필 값을 맞추고, 앞서 넣은 더미 글을 지워요(답변도 함께 지워짐)
 insert into public.profiles (id, nickname, status, country, host_school, host_school_key, created_at)
-select u.id, u.nickname, u.status, u.country, u.school, pg_temp.skey(u.school), now() - interval '60 days' from seed_users u
+select u.id, u.nickname, u.status, u.country, u.school, lower(regexp_replace(regexp_replace(coalesce(u.school, ''), '\([^)]*\)', '', 'g'), '[[:space:]·.,-]', '', 'g')), now() - interval '60 days' from twin_seed.users u
 on conflict (id) do update set nickname = excluded.nickname, status = excluded.status, country = excluded.country,
   host_school = excluded.host_school, host_school_key = excluded.host_school_key;
-delete from public.posts where author_id in (select id from seed_users);
-update public.profiles set points = 0 where id in (select id from seed_users);
+delete from public.posts where author_id in (select id from twin_seed.users);
+update public.profiles set points = 0 where id in (select id from twin_seed.users);
 
 -- 2) 글 + 3) 답변
 -- 글: (작성자, 게시판, 나라, 제목, 내용, 관련 서류 id, 몇 시간 전)
@@ -124,8 +127,8 @@ with p_src(h, board, country, title, body, item_tag, hrs) as (values
 ),
 p as (
   insert into public.posts (author_id, board, country, host_school, host_school_key, title, body, item_tag, created_at)
-  select u.id, s.board, s.country, u.school, pg_temp.skey(u.school), s.title, s.body, s.item_tag, now() - make_interval(hours => s.hrs)
-  from p_src s join seed_users u on u.h = s.h
+  select u.id, s.board, s.country, u.school, lower(regexp_replace(regexp_replace(coalesce(u.school, ''), '\([^)]*\)', '', 'g'), '[[:space:]·.,-]', '', 'g')), s.title, s.body, s.item_tag, now() - make_interval(hours => s.hrs)
+  from p_src s join twin_seed.users u on u.h = s.h
   returning id, title, created_at
 ),
 c_src(title, h, body, hrs) as (values
@@ -191,9 +194,11 @@ insert into public.post_comments (post_id, author_id, body, created_at)
 select p.id, u.id, c.body, greatest(p.created_at + interval '10 minutes', now() - make_interval(hours => c.hrs))
 from c_src c
 join p on p.title = c.title
-join seed_users u on u.h = c.h;
+join twin_seed.users u on u.h = c.h;
 
-drop table if exists seed_users;
+drop schema twin_seed cascade;
+end
+$seed$;
 
 -- 지표 요약에서 더미 사용자·글은 빼고 셉니다.
 create or replace view public.kpi_summary as
