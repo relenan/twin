@@ -1,5 +1,5 @@
 // 라우터와 공통 틀(사이드바·상단바·알림·검색). 주소는 #/home 처럼 해시를 써서 GitHub Pages 에서도 새로고침이 돼요.
-import { getState, subscribe } from './store.js';
+import { getState, subscribe, useAccount } from './store.js';
 import { getVault, refreshVault, onVault, shortSchool } from './shared.js';
 import { buildPlan, alerts } from './plan.js';
 import { countryOf } from './data/countries.js';
@@ -15,6 +15,7 @@ import { renderSettings } from './views/settings.js';
 import { renderLab } from './views/lab.js';
 import { renderCatchup } from './views/catchup.js';
 import { renderMoney } from './views/money.js';
+import { renderAuth } from './views/auth.js';
 
 const VIEWS = {
   home: { title: '홈', render: renderHome },
@@ -38,12 +39,40 @@ function go(hash) {
   else location.hash = hash;
 }
 
+// 로그인한 계정의 저장 공간으로 바꿔요. 여러 곳에서 동시에 불러도 순서대로 한 번씩만 처리해요.
+let syncing = Promise.resolve(false);
+function syncAccount() {
+  syncing = syncing.then(async () => {
+    const changed = await useAccount(social.userId());
+    if (changed) await refreshVault();
+    return changed;
+  });
+  return syncing;
+}
+// 로그인·가입이 끝나면: 계정 데이터로 바꾸고, 가입이면 '이미 한 서류' 정리부터
+async function onAuthed(kind) {
+  await syncAccount();
+  if (!getState().profile) return go('#/start');
+  go(kind === 'signup' ? '#/catchup' : '#/home');
+}
+
 let rendering = false;
 async function route() {
   const state = getState();
   const { name, params } = parseHash();
   const bare = $('#bare');
   const app = $('#app');
+  const authed = Boolean(social.userId());
+
+  // 로그인 · 회원가입 화면 (나라를 고른 다음 거쳐요)
+  if (name === 'auth') {
+    if (authed) return go(state.profile ? '#/home' : '#/start');
+    app.hidden = true;
+    bare.hidden = false;
+    document.title = '로그인 · twin';
+    renderAuth(bare, { params, onAuthed });
+    return;
+  }
 
   if (!state.profile || name === 'start') {
     if (state.profile && name === 'start' && !params.has('edit')) return go('#/home');
@@ -53,6 +82,8 @@ async function route() {
     renderStart(bare, { params });
     return;
   }
+  // 앱 안은 로그인해야 볼 수 있어요
+  if (!authed) return go('#/auth');
   app.hidden = false;
   bare.hidden = true;
   bare.innerHTML = '';
@@ -157,14 +188,17 @@ window.addEventListener('hashchange', () => {
 });
 subscribe(() => updateBell());
 onVault(() => updateBell());
-social.onChange(() => {
-  if (!rendering && parseHash().name === 'social') route();
-  else if (getState().profile) renderShell(getState(), countryOf(getState().profile.country));
+social.onChange(async () => {
+  const changed = await syncAccount();
+  const name = parseHash().name;
+  if (name === 'auth') return; // 로그인 화면은 onAuthed 가 다음 화면으로 보내요
+  if (changed || (!rendering && name === 'social')) route();
+  else if (getState().profile && social.userId()) renderShell(getState(), countryOf(getState().profile.country));
 });
 
+// 로그인 상태를 먼저 확인하고, 그 계정의 데이터로 화면을 그려요.
+await social.init();
+await syncAccount();
 await refreshVault();
 route();
 trackVisit();
-social.init().then(() => {
-  if (parseHash().name === 'social') route();
-});

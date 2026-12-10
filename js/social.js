@@ -7,6 +7,12 @@ import { schoolKey, uid } from './util.js';
 const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
 const configured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 
+// 아이디 로그인: Supabase 는 이메일로 계정을 만들어서, 아이디를 내부 주소로 바꿔 써요(실제 메일 아님).
+// supabase/account.sql 의 login_id_available() 도 같은 주소를 써요. 바꾸면 둘 다 바꿔야 해요.
+const ID_DOMAIN = 'id.twin.invalid';
+export const idEmail = (loginId) => `@${ID_DOMAIN}`;
+export const LOGIN_ID_RE = /^[a-z][a-z0-9_]{3,19}$/;
+
 export const BOARDS = {
   school: { name: '우리 파견교', desc: '같은 학교 파견생·선배', icon: '🎓' },
   country: { name: '나라 교환 게시판', desc: '같은 나라로 가는 사람들', icon: '🏛️' },
@@ -22,6 +28,7 @@ const emit = () => listeners.forEach((l) => l());
 function supabaseBackend() {
   let client;
   let me = null;
+  let user = null;
   let blocked = new Set();
   // posts·profiles 사이에 관계가 여러 개(작성자, 댓글, 신고)라서 외래키 이름으로 작성자 관계를 지정해요.
   const POST_COLS = 'id, board, country, host_school, host_school_key, title, body, item_tag, created_at, author_id, author:profiles!posts_author_id_fkey(id, nickname, status, host_school), post_comments(count)';
@@ -40,6 +47,7 @@ function supabaseBackend() {
     return data;
   };
   async function loadMe(session) {
+    user = session?.user || null;
     if (!session) {
       me = null;
       blocked = new Set();
@@ -66,25 +74,55 @@ function supabaseBackend() {
       });
     },
     me: () => me,
-    async signUp({ email, password, nickname, status, plan }) {
+    userId: () => user?.id || null,
+    async checkLoginId(loginId) {
+      const c = await sb();
+      const { data, error } = await c.rpc('login_id_available', { p_login_id: loginId });
+      if (error) throw new Error(/function|schema cache|not find/i.test(error.message) ? '중복 확인을 하려면 Supabase 에서 account.sql 을 먼저 실행해 주세요.' : friendly(error.message));
+      return data === true;
+    },
+    async signUp({ loginId, password, realName, phone, homeSchool, studentId, plan }) {
       const c = await sb();
       const data = check(
         await c.auth.signUp({
-          email,
+          email: idEmail(loginId),
           password,
           options: {
-            emailRedirectTo: location.origin + location.pathname,
-            data: { nickname, status, country: plan?.country || 'IT', host_school: plan?.host_school || '', host_school_key: schoolKey(plan?.host_school), departure_on: plan?.departure_on || '' },
+            data: {
+              login_id: loginId, nickname: loginId, status: 'preparing',
+              real_name: realName, phone, home_school: homeSchool, student_id: studentId,
+              country: plan?.country || 'IT', host_school: plan?.host_school || '', host_school_key: schoolKey(plan?.host_school), departure_on: plan?.departure_on || '',
+            },
           },
         }),
       );
-      if (data.session) await loadMe(data.session);
+      if (!data.session) throw new Error('가입은 됐지만 바로 로그인되지 않았어요. Supabase 의 Authentication → Email 에서 Confirm email 을 꺼 주세요.');
+      await loadMe(data.session);
       emit();
-      return { needsConfirm: !data.session };
     },
-    async signIn(email, password) {
+    async deleteAccount() {
       const c = await sb();
-      const data = check(await c.auth.signInWithPassword({ email, password }));
+      const { error } = await c.rpc('delete_my_account');
+      if (error) throw new Error(/function|schema cache|not find/i.test(error.message) ? '탈퇴하려면 Supabase 에서 account.sql 을 먼저 실행해 주세요.' : friendly(error.message));
+      await c.auth.signOut().catch(() => {});
+      me = null;
+      user = null;
+      emit();
+    },
+    async updatePrivate(fields) {
+      if (!user) return;
+      const c = await sb();
+      check(await c.from('member_private').update(fields).eq('id', user.id));
+    },
+    async getPrivate() {
+      if (!user) return null;
+      const c = await sb();
+      const { data } = await c.from('member_private').select('login_id, real_name, phone, home_school, student_id').eq('id', user.id).maybeSingle();
+      return data || { login_id: (user.email || '').split('@')[0] };
+    },
+    async signIn(loginId, password) {
+      const c = await sb();
+      const data = check(await c.auth.signInWithPassword({ email: idEmail(loginId), password }));
       await loadMe(data.session);
       emit();
     },
@@ -92,6 +130,7 @@ function supabaseBackend() {
       const c = await sb();
       await c.auth.signOut();
       me = null;
+      user = null;
       emit();
     },
     async updateProfile(fields) {
@@ -157,11 +196,19 @@ function supabaseBackend() {
   };
 }
 
+async function sha256(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 function friendly(msg) {
-  if (/Invalid login credentials/i.test(msg)) return '이메일 또는 비밀번호가 맞지 않아요.';
-  if (/Email not confirmed/i.test(msg)) return '메일함에서 인증 링크를 먼저 눌러 주세요.';
-  if (/already registered/i.test(msg)) return '이미 가입된 이메일이에요. 로그인해 주세요.';
-  if (/Password should be/i.test(msg)) return '비밀번호는 6자 이상이어야 해요.';
+  if (/Invalid login credentials/i.test(msg)) return '아이디 또는 비밀번호가 맞지 않아요.';
+  if (/Email not confirmed/i.test(msg)) return '아직 로그인할 수 없어요. Supabase 에서 Confirm email 을 꺼 주세요.';
+  if (/already registered|already been registered/i.test(msg)) return '이미 쓰는 아이디예요. 다른 아이디를 골라 주세요.';
+  if (/Database error saving new user/i.test(msg)) return '가입 정보를 저장하지 못했어요. 입력 형식을 확인하거나, Supabase 에서 account.sql 을 실행했는지 확인해 주세요.';
+  if (/Signups not allowed/i.test(msg)) return '지금은 가입을 받지 않아요. Supabase 에서 회원가입을 켜 주세요.';
+  if (/invalid format|Unable to validate email/i.test(msg)) return '아이디 형식을 확인해 주세요.';
+  if (/Password should be/i.test(msg)) return '비밀번호는 8자 이상, 영문과 숫자를 섞어 주세요.';
   if (/rate limit/i.test(msg)) return '잠시 뒤에 다시 시도해 주세요.';
   return msg;
 }
@@ -209,14 +256,43 @@ function localBackend() {
     async init() {},
     seed,
     me: () => db.me,
-    async signUp({ nickname, status, plan }) {
-      db.me = { id: 'me-' + uid().slice(0, 8), nickname, status, country: plan?.country || 'IT', host_school: plan?.host_school || '', host_school_key: schoolKey(plan?.host_school), points: 0 };
+    userId: () => db.me?.id || null,
+    // 서버가 없을 때만 쓰는 이 기기 계정. 비밀번호는 해시로만 남겨요.
+    async checkLoginId(loginId) {
+      return !(db.accounts || []).some((a) => a.login_id === loginId);
+    },
+    async signUp({ loginId, password, realName, phone, homeSchool, studentId, plan }) {
+      db.accounts ||= [];
+      if (db.accounts.some((a) => a.login_id === loginId)) throw new Error('이미 쓰는 아이디예요. 다른 아이디를 골라 주세요.');
+      const me = { id: 'me-' + uid().slice(0, 8), nickname: loginId, status: 'preparing', country: plan?.country || 'IT', host_school: plan?.host_school || '', host_school_key: schoolKey(plan?.host_school), points: 0 };
+      db.accounts.push({ login_id: loginId, pw: await sha256(loginId + ':' + password), me, private: { login_id: loginId, real_name: realName, phone, home_school: homeSchool, student_id: studentId } });
+      db.me = me;
       write();
       emit();
-      return { needsConfirm: false };
     },
-    async signIn() {
-      throw new Error('데모 모드에서는 닉네임만 정하면 돼요.');
+    async signIn(loginId, password) {
+      const a = (db.accounts || []).find((x) => x.login_id === loginId);
+      if (!a || a.pw !== (await sha256(loginId + ':' + password))) throw new Error('아이디 또는 비밀번호가 맞지 않아요.');
+      db.me = a.me;
+      write();
+      emit();
+    },
+    async getPrivate() {
+      return (db.accounts || []).find((a) => a.me.id === db.me?.id)?.private || null;
+    },
+    async updatePrivate(fields) {
+      const acc = (db.accounts || []).find((a) => a.me.id === db.me?.id);
+      if (acc) Object.assign(acc.private, fields);
+      write();
+    },
+    async deleteAccount() {
+      const id = db.me?.id;
+      db.accounts = (db.accounts || []).filter((a) => a.me.id !== id);
+      db.posts = db.posts.filter((p) => p.author_id !== id);
+      db.comments = db.comments.filter((c) => c.author_id !== id);
+      db.me = null;
+      write();
+      emit();
     },
     async signOut() {
       db.me = null;
@@ -226,6 +302,8 @@ function localBackend() {
     async updateProfile(fields) {
       if (!db.me) return;
       Object.assign(db.me, fields);
+      const acc = (db.accounts || []).find((a) => a.me.id === db.me.id);
+      if (acc) acc.me = db.me;
       write();
       emit();
     },
@@ -287,6 +365,11 @@ export const social = {
     return () => listeners.delete(fn);
   },
   me: () => backend.me(),
+  userId: () => backend.userId(),
+  checkLoginId: (id) => backend.checkLoginId(id),
+  getPrivate: () => backend.getPrivate(),
+  updatePrivate: (f) => backend.updatePrivate(f),
+  deleteAccount: () => backend.deleteAccount(),
   seed: (school) => backend.seed?.(school),
   signUp: (a) => backend.signUp(a),
   signIn: (e, p) => backend.signIn(e, p),

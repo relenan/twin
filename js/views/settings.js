@@ -1,6 +1,6 @@
 // 설정: 내 정보 · 날짜 · 백업 · 계정 · 앱 정보.
 import { COUNTRIES, countryOf } from '../data/countries.js';
-import { update, resetAll, exportJSON, vault } from '../store.js';
+import { update, resetAll, exportJSON, importJSON, vault, deleteAccountData } from '../store.js';
 import { social, STATUS } from '../social.js';
 import { esc, toast, confirmBox, schoolKey, fmtFull, privacyModal } from '../util.js';
 import { refreshVault } from '../shared.js';
@@ -10,6 +10,7 @@ export async function renderSettings(main, { state, plan, go }) {
   await social.init();
   const p = state.profile;
   const me = social.me();
+  const priv = await social.getPrivate().catch(() => null);
   const country = countryOf(p.country);
 
   main.innerHTML = `
@@ -30,21 +31,29 @@ export async function renderSettings(main, { state, plan, go }) {
     </section>
 
     <section class="card">
-      <h3>커뮤니티 계정</h3>
-      ${me ? `<p>${esc(me.nickname)} · ${STATUS[me.status] || ''} · <b>${me.points || 0}P</b>${me.email ? `<br><small class="muted">${esc(me.email)}</small>` : ''}</p>
-        <form class="form" id="me-form">
+      <h3>내 계정</h3>
+      <dl class="account-info">
+        <div><dt>아이디</dt><dd>${esc(priv?.login_id || me?.nickname || '-')}</dd></div>
+        <div><dt>이름</dt><dd>${esc(priv?.real_name || '-')}</dd></div>
+        <div><dt>휴대폰</dt><dd>${esc(priv?.phone || '-')}</dd></div>
+        <div><dt>학교 · 학번</dt><dd>${priv?.home_school ? `${esc(priv.home_school)} · ${esc(priv.student_id || '')}` : '-'}</dd></div>
+      </dl>
+      <p class="muted small">이름 · 휴대폰 · 학교 · 학번은 나만 볼 수 있어요.${priv?.real_name ? '' : ' (가입 정보가 비어 있으면 Supabase 에서 account.sql 을 실행했는지 확인해 주세요)'}</p>
+      ${me ? `<form class="form" id="me-form">
+          <p class="sub-head">커뮤니티에 보이는 정보 · 포인트 <b>${me.points || 0}P</b></p>
           <label>닉네임<input name="nickname" maxlength="20" value="${esc(me.nickname)}" required /></label>
           <label>지금 나는<select name="status">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${me.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-          <div class="row gap"><button class="btn ghost">계정 정보 저장</button><button type="button" class="btn ghost" id="logout">로그아웃</button></div>
-        </form>`
-      : `<p class="muted">아직 로그인하지 않았어요. 서류 관리는 로그인 없이 쓸 수 있고, 선배에게 묻기와 후기는 <a href="#/social">커뮤니티</a>에서 가입 후 쓸 수 있어요.</p>`}
+          <button class="btn ghost">저장</button>
+        </form>` : ''}
+      <div class="row gap wrap account-actions"><button type="button" class="btn ghost" id="logout">로그아웃</button><button type="button" class="link small muted" id="withdraw">회원 탈퇴</button></div>
     </section>
 
     <section class="card">
       <h3>내 데이터</h3>
-      <p class="muted small">서류 체크·메모·보관함 파일은 이 브라우저에만 저장돼요. 다른 기기로 옮길 때는 백업 파일을 쓰세요. (보관함 파일은 백업에 포함되지 않아요)</p>
+      <p class="muted small">서류 체크·메모·가계부·보관함 파일은 이 브라우저에 내 계정으로만 저장돼요. 로그아웃하면 다른 사람이 볼 수 없어요. 다른 기기로 옮길 때는 백업 파일을 쓰세요. (보관함 파일은 백업에 포함되지 않아요)</p>
       <div class="row gap wrap">
         <button class="btn ghost" id="export">백업 파일 내려받기</button>
+        <button class="btn ghost" id="import-btn">백업 파일 불러오기</button><input type="file" id="import-file" accept="application/json" hidden />
         <button class="btn ghost danger" id="reset">처음부터 다시</button>
       </div>
     </section>
@@ -95,9 +104,35 @@ export async function renderSettings(main, { state, plan, go }) {
       toast(err.message);
     }
   });
-  main.querySelector('#logout')?.addEventListener('click', async () => {
+  main.querySelector('#logout').addEventListener('click', async () => {
     await social.signOut();
-    go(location.hash);
+    toast('로그아웃했어요');
+    location.hash = '#/auth?mode=login';
+  });
+  main.querySelector('#withdraw').addEventListener('click', async () => {
+    if (!(await confirmBox('탈퇴하면 계정과 가입 정보, 내가 쓴 글·답변, 이 기기에 저장된 내 서류·보관함 파일이 모두 지워져요. 되돌릴 수 없어요. 탈퇴할까요?', '탈퇴하기'))) return;
+    const id = social.userId();
+    try {
+      await social.deleteAccount();
+      await deleteAccountData(id);
+      toast('탈퇴했어요. 그동안 고마웠어요');
+      location.hash = '#/start';
+    } catch (err) {
+      toast(err.message);
+    }
+  });
+  main.querySelector('#import-btn').addEventListener('click', () => main.querySelector('#import-file').click());
+  main.querySelector('#import-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (!(await confirmBox('백업 파일로 지금 계획·체크·메모를 바꿀까요? (보관함 파일은 그대로예요)', '불러오기'))) return;
+    try {
+      importJSON(await file.text());
+      toast('백업을 불러왔어요');
+      go('#/home');
+    } catch (err) {
+      toast(err.message);
+    }
   });
   main.querySelector('#privacy').addEventListener('click', privacyModal);
   main.querySelector('#export').addEventListener('click', () => {

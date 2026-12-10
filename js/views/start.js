@@ -1,13 +1,17 @@
-// 시작하기: 나라 · 파견 학교 · 출국일 세 가지로 1년 계획을 만들어요. 가입 없이 이 기기에만 저장.
+// 시작하기: 나라 · 파견 학교 · 출국일 세 가지로 1년 계획을 만들어요. 고른 다음 로그인 · 회원가입으로 넘어가요.
 import { COUNTRIES, LEVELS, SCHOOL_ITEMS, countryOf } from '../data/countries.js';
-import { getState, update, importJSON } from '../store.js';
+import { getState, update } from '../store.js';
 import { esc, today, addDays, toast, privacyModal } from '../util.js';
 import { track } from '../track.js';
 import { shortSchool } from '../shared.js';
+import { social } from '../social.js';
 
 export function renderStart(root, { params }) {
   const editing = params.has('edit');
-  const p = getState().profile || {};
+  // 새 기기에서 로그인했으면 계정에 저장된 나라·파견 학교를 먼저 채워 둬요.
+  const me = social.me();
+  const p = getState().profile || (me ? { country: me.country, host_school: me.host_school || '' } : {});
+  const authed = Boolean(social.userId());
   const defDep = p.departure_on || addDays(today(), 90);
   const picked = p.country || 'IT';
 
@@ -57,9 +61,9 @@ export function renderStart(root, { params }) {
         <label><span class="field-label"><span class="num">3</span> 출국일 <small class="muted">(대략이어도 괜찮아요)</small></span>
           <input name="departure_on" type="date" value="${defDep}" required />
         </label>
-        <button class="btn primary big" type="submit">${editing ? '저장하기' : '내 1년 계획 만들기'}</button>
-        <p class="center muted small">가입 없이 이 기기에만 저장돼요. 나중에 언제든 바꿀 수 있어요.</p>
-        ${editing ? '<a class="center small" href="#/settings">취소</a>' : '<button type="button" class="link small center" id="import-btn">백업 파일 불러오기</button><input type="file" id="import-file" accept="application/json" hidden />'}
+        <button class="btn primary big" type="submit">${editing ? '저장하기' : authed ? '내 1년 계획 만들기' : '다음: 회원가입 ›'}</button>
+        ${authed ? '<p class="center muted small">나중에 언제든 바꿀 수 있어요.</p>' : '<p class="center muted small">여권 사본 같은 개인 서류를 다루니까, 다음 단계에서 가입하면 내 계정으로만 볼 수 있어요.</p><p class="center small start-login">이미 계정이 있나요? <a href="#/auth?mode=login">로그인</a></p>'}
+        ${editing ? '<a class="center small" href="' + (authed ? '#/settings' : '#/auth') + '">취소</a>' : ''}
       </form>
     </section>
     <footer class="start-foot muted small">안내하는 날짜는 출국일 기준 권장일이에요. 비자 규정은 체류 기간·해마다 달라질 수 있으니 최종 확인은 학교·대사관 공식 안내로 해 주세요.<br>© 2026 twin · <button type="button" class="link small" id="privacy">개인정보 처리 안내</button></footer>
@@ -112,21 +116,10 @@ export function renderStart(root, { params }) {
     });
     if (first) track('plan_created', { country: f.get('country'), days_to_departure: Math.round((new Date(f.get('departure_on')) - new Date()) / 86400000) });
     if (changedCountry) toast(`${countryOf(f.get('country')).name} 서류로 바꿨어요`);
-    // 처음 만든 사람은 "이미 한 서류" 정리부터 (출국이 가까울수록 이미 한 게 많아요)
-    location.hash = first ? '#/catchup' : '#/home';
+    // 아직 로그인 전이면 회원가입으로. 로그인했으면 처음 만든 사람은 "이미 한 서류" 정리부터
+    location.hash = !social.userId() ? '#/auth' : first ? '#/catchup' : '#/home';
   });
 
   root.querySelector('#privacy').addEventListener('click', privacyModal);
-  root.querySelector('#import-btn')?.addEventListener('click', () => root.querySelector('#import-file').click());
-  root.querySelector('#import-file')?.addEventListener('change', async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    try {
-      importJSON(await file.text());
-      toast('백업을 불러왔어요');
-      location.hash = '#/home';
-    } catch (err) {
-      toast(err.message);
-    }
-  });
+
 }

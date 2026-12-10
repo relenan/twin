@@ -33,7 +33,7 @@ python serve.py
 ## 3. Supabase 연결하기 (Social)
 
 1. https://supabase.com 에서 새 프로젝트를 만들어요. (지역은 Northeast Asia (Seoul) 추천)
-2. 왼쪽 **SQL Editor → New query** 에 `supabase/schema.sql` 전체를 붙여 넣고 **Run**.
+2. 왼쪽 **SQL Editor → New query** 에 `supabase/schema.sql` 전체를 붙여 넣고 **Run**. 이어서 `supabase/account.sql` (아이디 로그인 · 가입 정보 · 탈퇴) 도 **Run**.
 3. **Project Settings → API** 에서 `Project URL` 과 `anon public` 키를 복사해 `js/config.js` 에 넣어요.
    ```js
    export const SUPABASE_URL = 'https://xxxx.supabase.co';
@@ -43,7 +43,7 @@ python serve.py
 4. **Authentication → URL Configuration** 의 Site URL 과 Redirect URLs 에 주소를 넣어요.
    - 로컬: `http://localhost:8000`
    - 배포 후: `https://<아이디>.github.io/<저장소이름>/`
-5. 가입을 쉽게 하려면 **Authentication → Providers → Email** 에서 *Confirm email* 을 끌 수 있어요. 켜 두면 가입 후 메일의 인증 링크를 눌러야 로그인돼요.
+5. **Authentication → Sign In / Providers → Email** 에서 *Confirm email* 을 꼭 꺼 주세요. twin 은 아이디로 가입해서(내부 주소 `아이디@id.twin.invalid`) 인증 메일을 받을 수 없어요.
 
 커뮤니티에 예시 글이 필요하면 SQL Editor 에서 `supabase/seed.sql` 을 실행하세요(더미 사용자 19명·글 44개·답변 57개). 지우는 SQL 은 파일 맨 위에 있어요.
 
@@ -76,7 +76,7 @@ python serve.py
 | 파견 학교 자동완성 목록 | `js/data/italy.js` 의 `HOST_SCHOOLS` |
 | 알림 규칙 (D-90, D-60, D-14, 8근무일) | `js/plan.js` 의 `alerts` |
 | 색·간격 | `css/style.css` 맨 위 `:root` |
-| Supabase 표·권한 | `supabase/schema.sql` |
+| Supabase 표·권한 | `supabase/schema.sql` · `supabase/account.sql` |
 
 > 서류 목록과 요약은 2025년 파견 경험과 조사를 바탕으로 한 **초안**이에요. 날짜는 출국일 기준 **권장일**이고, 공식 마감은 학교·대사관마다 달라요. 공식 출처로 확인한 뒤 `verified` 를 채워 주세요.
 
@@ -102,6 +102,6 @@ twin-web/
     store.js          이 기기 저장 (localStorage, IndexedDB 보관함)
     social.js         Supabase / 데모 모드
     track.js          검증 지표 기록
-    views/            start · home · time · docs · social · settings · lab
+    views/            start · auth · home · time · docs · money · social · settings · lab
   supabase/schema.sql
 ```

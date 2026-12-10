@@ -67,25 +67,9 @@ function postCard(p, itemTitle) {
 }
 
 function composerHTML(me, board, tag, plan, itemTitle, country) {
+  // 앱에 들어올 때 이미 로그인했어요. 프로필을 못 불러온 경우에만 안내해요.
   if (!me) {
-    if (social.mode === 'local') {
-      return `<div class="row gap center-y"><span class="sum-ico">💬</span><div><b>글쓰기</b><small class="muted block">닉네임만 정하면 바로 써 볼 수 있어요</small></div></div>
-      <form class="form" id="join-form">
-        <label>닉네임<input name="nickname" required maxlength="20" placeholder="예: 나폴리가는나연" /></label>
-        <label>지금 나는<select name="status">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
-        <button class="btn primary block">이 기기에서 시작</button>
-      </form>`;
-    }
-    return `<div class="row gap center-y"><span class="sum-ico">💬</span><div><b>로그인하고 선배에게 묻기</b><small class="muted block">글을 읽는 건 누구나, 쓰려면 가입이 필요해요</small></div></div>
-      <div class="seg" role="tablist"><button class="active" data-auth="signup">회원가입</button><button data-auth="login">로그인</button></div>
-      <form class="form" id="auth-form" data-mode="signup">
-        <label>이메일<input name="email" type="email" required autocomplete="email" /></label>
-        <label>비밀번호<input name="password" type="password" required minlength="6" autocomplete="new-password" /></label>
-        <label class="signup-only">닉네임<input name="nickname" maxlength="20" placeholder="예: 나폴리가는나연" /></label>
-        <label class="signup-only">지금 나는<select name="status">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
-        <p class="muted small signup-only">가입하면 나라·파견 학교·출국일이 함께 저장돼 같은 학교 선배를 찾는 데 쓰여요. 서류 파일은 저장하지 않아요.</p>
-        <button class="btn primary block" id="auth-submit">가입하기</button>
-      </form>`;
+    return `<div class="row gap center-y"><span class="sum-ico">💬</span><div><b>글쓰기</b><small class="muted block">내 프로필을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.</small></div></div>`;
   }
   const opts = plan.items.map((i) => `<option value="${i.id}" ${tag === i.id ? 'selected' : ''}>${esc(i.title)}</option>`).join('');
   const note = {
@@ -101,57 +85,11 @@ function composerHTML(me, board, tag, plan, itemTitle, country) {
       <label class="small">관련 서류 (선택)<select name="item_tag"><option value="">없음</option>${opts}</select></label>
       <button class="btn primary block">올리기</button>
     </form>
-    <div class="me-line"><span>내 포인트 <b>${me.points || 0}P</b> · ${esc(me.nickname)} <span class="tag">${STATUS[me.status] || ''}</span></span><button class="link small" id="logout">${social.mode === 'local' ? '닉네임 바꾸기' : '로그아웃'}</button></div>`;
+    <div class="me-line"><span>내 포인트 <b>${me.points || 0}P</b> · ${esc(me.nickname)} <span class="tag">${STATUS[me.status] || ''}</span></span><a class="link small" href="#/settings">내 계정</a></div>`;
 }
 
 function bindComposer(root, { me, board, state, go }) {
   const c = root.querySelector('#composer');
-  const plan = state.profile;
-  c.querySelector('#join-form')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const f = new FormData(e.target);
-    await social.signUp({ nickname: f.get('nickname').trim(), status: f.get('status'), plan });
-    track('social_join', { mode: 'local' });
-    go(location.hash);
-  });
-
-  const auth = c.querySelector('#auth-form');
-  if (auth) {
-    c.querySelectorAll('[data-auth]').forEach((b) =>
-      b.addEventListener('click', () => {
-        c.querySelectorAll('[data-auth]').forEach((x) => x.classList.toggle('active', x === b));
-        auth.dataset.mode = b.dataset.auth;
-        c.querySelector('#auth-submit').textContent = b.dataset.auth === 'signup' ? '가입하기' : '로그인';
-        auth.password.autocomplete = b.dataset.auth === 'signup' ? 'new-password' : 'current-password';
-      }),
-    );
-    auth.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const f = new FormData(auth);
-      const btn = c.querySelector('#auth-submit');
-      btn.disabled = true;
-      try {
-        if (auth.dataset.mode === 'signup') {
-          const nickname = f.get('nickname').trim();
-          if (!nickname) throw new Error('닉네임을 적어 주세요.');
-          const r = await social.signUp({ email: f.get('email').trim(), password: f.get('password'), nickname, status: f.get('status'), plan });
-          track('signup', { has_school: Boolean(plan.host_school), has_departure: Boolean(plan.departure_on) });
-          update((s) => (s.profile.nickname = nickname));
-          if (r.needsConfirm) toast('메일함의 인증 링크를 누른 뒤 로그인해 주세요');
-          else toast('가입했어요. 환영해요!');
-        } else {
-          await social.signIn(f.get('email').trim(), f.get('password'));
-          toast('로그인했어요');
-        }
-        go(location.hash);
-      } catch (err) {
-        toast(err.message);
-      } finally {
-        btn.disabled = false;
-      }
-    });
-  }
-
   c.querySelector('#post-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
@@ -174,10 +112,6 @@ function bindComposer(root, { me, board, state, go }) {
       toast(err.message);
       btn.disabled = false;
     }
-  });
-  c.querySelector('#logout')?.addEventListener('click', async () => {
-    await social.signOut();
-    go(location.hash);
   });
 }
 
