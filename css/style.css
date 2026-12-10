@@ -620,3 +620,7 @@ input:disabled { background: var(--fill); }
 .country-level small, .picks-head small, .start-form small.muted { color: #555a66; }
 .pill { background: #fff; }
 .card { box-shadow: var(--box-shadow); }
+
+/* 시작 화면 입력 영역: 큰 네모(카드 배경·그림자) 없이 */
+.start .start-form.card { background: transparent; box-shadow: none; border: 0; border-radius: 0; padding: 8px 0 0; }
+.start .start-form h2 { font-size: 24px; margin-bottom: 4px; }
